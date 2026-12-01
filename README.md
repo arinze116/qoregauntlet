@@ -125,12 +125,36 @@ prepared there, and the dated PDF reports will be filed in `docs/audit/`).
 
 ## Testnet addresses
 
-> **PLACEHOLDER — to be filled after the diana deployment.** No
-> QoreGauntlet contract is deployed to qorechain-diana yet, so there are
-> no addresses to list. On deployment this section will carry the
-> Verdict Registry, both reference targets, the operator account and
-> the drill account, matching the fest project page (draft copy in
-> [docs/PITCH.md](docs/PITCH.md)).
+Deployed on qorechain-diana (EVM chain ID 9800) on 1 December 2026 —
+full record with every transaction hash in
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+Accounts (listed on the fest project page, labelled by role):
+
+- **Registered fest account** (project owner's QoreX wallet):
+  `qor1dxk0wjg9xh9zg76gwu5ea23me70jt75wdapg6g` /
+  `0x69acf7490535ca247b4877299eaa3bcf9f25fa8e`
+- **Operator account** (deployed the contracts, ran the campaigns,
+  attests the runs): `qor1rs8e6dzhh29eman7ht5rvhqpelfc9t8mlajjaq` /
+  `0x1C0f9D3457bA8B9DF67EBAe8365c01CFD382AcFb`
+- **Drill account** (receives drained funds during attack runs):
+  `qor1ymzvqk5l2nw4p33g6qdtl8s7d2x34eyxp7m7k3` /
+  `0x26c4c05a9f54dd50c628D01aBF9e1e6a8D1ae486`
+
+Contracts (EVM):
+
+- QoreChainPQCAdapter: `0xdba5f09d56086687f5f91c4c28fc837d1bb7caa0`
+- Verdict Registry: `0x17a51c21d4d70fe6ad6cf9904bf6e7acc608dfbd`
+- VulnerableVault: `0xe17c29248b4380b76ed54c3e6f7f5cb83bfcf8bb`
+- HardenedVault: `0x84b0648ecdef78a1cdf62a746c1d5bc7eac4c658`
+- PQVault: `0x456bd54869be8774e5e72a357058314b589dc7d5`
+
+The testnet acceptance campaign ran on-chain against all four
+targets: VulnerableVault graded **F** (0.8 of 1.2 QOR moved through
+its planted holes), HardenedVault, PQVault and the VerdictRegistry
+itself graded **A** (0 moved) — and all four runs are recorded and
+attested in the on-chain Registry (see docs/DEPLOYMENT.md for run
+IDs and transaction hashes).
 
 The full specification is in [docs/SPEC.md](docs/SPEC.md) (also at the repo
 root as `SPEC.md`). How this project was built with AI is documented in

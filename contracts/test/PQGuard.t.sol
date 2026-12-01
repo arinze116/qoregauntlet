@@ -184,7 +184,7 @@ contract PQGuardTest is TestBase {
     function test_AdapterFailsClosedWithoutPrecompiles() public {
         adapter = new QoreChainPQCAdapter();
         bytes memory pk = new bytes(2592);
-        bytes memory sg = new bytes(4595);
+        bytes memory sg = new bytes(4627);
         vm.expectRevert(QoreChainPQCAdapter.PrecompileUnavailable.selector);
         adapter.pqcVerify(pk, sg, bytes("message"));
     }
@@ -192,6 +192,6 @@ contract PQGuardTest is TestBase {
     function test_AdapterRejectsWrongSizes() public {
         adapter = new QoreChainPQCAdapter();
         vm.expectRevert(QoreChainPQCAdapter.InvalidPubkeyLength.selector);
-        adapter.pqcVerify(bytes("short"), new bytes(4595), bytes("m"));
+        adapter.pqcVerify(bytes("short"), new bytes(4627), bytes("m"));
     }
 }

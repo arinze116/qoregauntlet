@@ -72,7 +72,7 @@ export const ATTACKS: AttackMeta[] = [
     description: "Call the authorisation path where the verifier returns empty data (precompiles inactive / verifier address dead) and observe whether the call proceeds.",
     successTest: "Call proceeds without a valid PQ verification.",
     fixTitle: "Fail closed on empty or short precompile returns",
-    fix: "QoreChainPQCAdapter checks return-data length and signature/pubkey sizes (ML-DSA-87: 2592-byte pubkey, 4595-byte signature) and reverts on anything short. An inactive precompile must stop the call, never wave it through.",
+    fix: "QoreChainPQCAdapter checks return-data length and signature/pubkey sizes (ML-DSA-87: 2592-byte pubkey, 4627-byte signature) and reverts on anything short. An inactive precompile must stop the call, never wave it through.",
   },
   {
     id: "A9", name: "Window abuse", severity: "High", dianaOnly: true,

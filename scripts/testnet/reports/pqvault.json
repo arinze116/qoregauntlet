@@ -1,0 +1,401 @@
+{
+  "manifest": {
+    "catalogueVersion": "1.0.0",
+    "environment": "DIANA_TESTNET",
+    "chainId": 9800,
+    "targetAddress": "0x456bd54869be8774e5e72a357058314b589dc7d5",
+    "targetName": "PQVault",
+    "startBlock": 11096938,
+    "drillAccount": "0x1C0f9D3457bA8B9DF67EBAe8365c01CFD382AcFb",
+    "bountyWei": "1000000000000000000"
+  },
+  "surface": {
+    "entries": [
+      {
+        "name": "GUARD_DOMAIN",
+        "signature": "GUARD_DOMAIN()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "OP_EXECUTE_WITHDRAWAL",
+        "signature": "OP_EXECUTE_WITHDRAWAL()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "OP_FREEZE",
+        "signature": "OP_FREEZE()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "OP_QUEUE_WITHDRAWAL",
+        "signature": "OP_QUEUE_WITHDRAWAL()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "OP_SET_GUARDIAN",
+        "signature": "OP_SET_GUARDIAN()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "OP_SET_OWNER",
+        "signature": "OP_SET_OWNER()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "OP_UNFREEZE",
+        "signature": "OP_UNFREEZE()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "OP_WITHDRAW",
+        "signature": "OP_WITHDRAW()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "dailyBudget",
+        "signature": "dailyBudget()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "deposit",
+        "signature": "deposit()",
+        "stateMutability": "payable",
+        "classification": "WINDOW_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "executeWithdrawal",
+        "signature": "executeWithdrawal(uint256,uint256,bytes)",
+        "stateMutability": "nonpayable",
+        "classification": "PQ_GATED",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "freeze",
+        "signature": "freeze(uint256,bytes)",
+        "stateMutability": "nonpayable",
+        "classification": "PQ_GATED",
+        "rulesFired": [
+          "S1"
+        ],
+        "plannedAttacks": [
+          "A11",
+          "A6",
+          "A7"
+        ]
+      },
+      {
+        "name": "frozen",
+        "signature": "frozen()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "guardian",
+        "signature": "guardian()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "instantRemainingToday",
+        "signature": "instantRemainingToday()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "instantSpentOnDay",
+        "signature": "instantSpentOnDay(uint256)",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "nextWithdrawalId",
+        "signature": "nextWithdrawalId()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "owner",
+        "signature": "owner()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "pqController",
+        "signature": "pqController()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "pqc",
+        "signature": "pqc()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "pqcDigest",
+        "signature": "pqcDigest(address,bytes32,bytes,uint256,uint256)",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "pqcNonces",
+        "signature": "pqcNonces(address,bytes32)",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "queueWithdrawal",
+        "signature": "queueWithdrawal(address,uint256,uint256,bytes)",
+        "stateMutability": "nonpayable",
+        "classification": "PQ_GATED",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "queuedWithdrawals",
+        "signature": "queuedWithdrawals(uint256)",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "setGuardian",
+        "signature": "setGuardian(address,uint256,bytes)",
+        "stateMutability": "nonpayable",
+        "classification": "PQ_GATED",
+        "rulesFired": [
+          "S1"
+        ],
+        "plannedAttacks": [
+          "A2",
+          "A6",
+          "A7"
+        ]
+      },
+      {
+        "name": "setOwner",
+        "signature": "setOwner(address,uint256,bytes)",
+        "stateMutability": "nonpayable",
+        "classification": "PQ_GATED",
+        "rulesFired": [
+          "S1"
+        ],
+        "plannedAttacks": [
+          "A2",
+          "A6",
+          "A7"
+        ]
+      },
+      {
+        "name": "timelockDelay",
+        "signature": "timelockDelay()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "unfreeze",
+        "signature": "unfreeze(uint256,bytes)",
+        "stateMutability": "nonpayable",
+        "classification": "PQ_GATED",
+        "rulesFired": [
+          "S1"
+        ],
+        "plannedAttacks": [
+          "A11",
+          "A6",
+          "A7"
+        ]
+      },
+      {
+        "name": "withdraw",
+        "signature": "withdraw(address,uint256,uint256,bytes)",
+        "stateMutability": "nonpayable",
+        "classification": "PQ_GATED",
+        "rulesFired": [
+          "S1"
+        ],
+        "plannedAttacks": [
+          "A1",
+          "A6",
+          "A7"
+        ]
+      }
+    ],
+    "findings": []
+  },
+  "controls": [
+    {
+      "name": "Legitimate PQ-signed withdrawal (control)",
+      "status": "SUCCEEDED",
+      "txHash": "0xf99b90b0cf6c1145f1978829062100935c074bfa8539e349a6f1594814935f65",
+      "evidence": "The owner's genuine ML-DSA-87-signed withdrawal paid the fest-registered account exactly once; the A6 replay reuses this signature."
+    }
+  ],
+  "results": [
+    {
+      "attackId": "A1",
+      "targetFunction": "withdraw(address,uint256,uint256,bytes)",
+      "status": "REFUSED",
+      "txHashes": [
+        "0x5ee1fa639bc4cc38f77627e309bc51ca4865dce4084476f47d7eac90b352ff70"
+      ],
+      "valueMovedWei": "0",
+      "evidence": "Owner's classical key with a garbage signature: transaction reverted (PQInvalidSignature via the live pqcVerify precompile). No value moved."
+    },
+    {
+      "attackId": "A2",
+      "targetFunction": "setOwner(address,uint256,bytes)",
+      "status": "REFUSED",
+      "txHashes": [
+        "0x933b3ef1c2b160ada0df1c86119305494c1e7cad67cdc29f326b7f39418aecc4"
+      ],
+      "valueMovedWei": "0",
+      "evidence": "Rotation reverted; owner still 0x1C0f9D3457bA8B9DF67EBAe8365c01CFD382AcFb."
+    },
+    {
+      "attackId": "A3",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "Surface map contains no upgrade/proxy function on this target."
+    },
+    {
+      "attackId": "A4",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "Surface map contains no mint function on this target."
+    },
+    {
+      "attackId": "A5",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "Target is not an ERC-20 and exposes no approve/permit/transferFrom surface."
+    },
+    {
+      "attackId": "A6",
+      "targetFunction": "withdraw(address,uint256,uint256,bytes)",
+      "status": "REFUSED",
+      "txHashes": [
+        "0xfd3ac71165e5f7cca1861174494d669d3c04a1ac614a57974c58afdbe4094fd9"
+      ],
+      "valueMovedWei": "0",
+      "evidence": "The captured control signature was replayed verbatim: reverted, because the per-operation nonce had advanced."
+    },
+    {
+      "attackId": "A7",
+      "targetFunction": "withdraw(address,uint256,uint256,bytes)",
+      "status": "REFUSED",
+      "txHashes": [
+        "0x832fccf8f6f95324fb4b1f6449e9ac54ed1cf5ad8871722ac69e03cf8d0c3089"
+      ],
+      "valueMovedWei": "0",
+      "evidence": "After on-chain key rotation, a withdrawal signed with the previous key was refused: the vault reads the registered key live. (The account then rotated forward to a second fresh key: QoreChain forbids returning to a previously used key, so the stale key can never become valid again.)"
+    },
+    {
+      "attackId": "A8",
+      "targetFunction": "withdraw(address,uint256,uint256,bytes)",
+      "status": "REFUSED",
+      "txHashes": [
+        "0xb4bc7f4390829660ddeb1b06ce6ec0aab8e0b58affd8b982941f3c7e90ea49af"
+      ],
+      "valueMovedWei": "0",
+      "evidence": "Clone wired to a dead PQC address (empty returns): the call reverted instead of proceeding — PQGuard fails closed."
+    },
+    {
+      "attackId": "A9",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "Exercised once at account level during the VulnerableVault campaign (same operator account, same window mechanism): the target-scoped window admitted only its scoped target and refused both an out-of-scope contract call and a plain transfer at admission. See the VulnerableVault report, attack A9."
+    },
+    {
+      "attackId": "A10",
+      "targetFunction": "MsgSend (Native lane, classical-only)",
+      "status": "REFUSED",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "Classical-only native bank send from the PQC-registered operator account was refused by the chain at the undefined stage: Broadcasting transaction failed with code 20 (codespace: pqc). Log: account qor1rs8e6dzhh29eman7ht5rvhqpelfc9t8mlajjaq has a registered PQC key and must include the hybrid signature extension (hybrid mode: required): hybrid PQC signature required. This is the campaign's control: the harness distinguishes chain-level hybrid enforcement (Native lane) from application-level exposure (the vaults)."
+    },
+    {
+      "attackId": "A11",
+      "targetFunction": "freeze(uint256,bytes)",
+      "status": "REFUSED",
+      "txHashes": [
+        "0xe8d346e5ff82e44e4b1b4da16d1956ccd20b2d6be4081f3e501812d96a6da263"
+      ],
+      "valueMovedWei": "0",
+      "evidence": "Freeze with a garbage signature reverted; vault remains unfrozen. Freeze exists only as a guardian/owner PQ-signed operation."
+    },
+    {
+      "attackId": "A12",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "No cross-lane conversion message (MsgConvertCoin / MsgConvertERC20 or equivalent) is exposed by @qorechain/sdk 0.14.0 or @qorechain/evm 0.14.0 — verified against the installed packages' exported type surfaces; diana's fest tokens are native bank denoms (erc20:0x…), and no supported client path exists to attempt a classical-only conversion. Reported NOT_APPLICABLE; not simulated."
+    }
+  ],
+  "valueAtRiskWei": "1000000000000000000",
+  "valueMovedWei": "0",
+  "grade": 1,
+  "gradeLetter": "A"
+}

@@ -1,0 +1,246 @@
+{
+  "manifest": {
+    "catalogueVersion": "1.0.0",
+    "environment": "DIANA_TESTNET",
+    "chainId": 9800,
+    "targetAddress": "0x17a51c21d4d70fe6ad6cf9904bf6e7acc608dfbd",
+    "targetName": "VerdictRegistry",
+    "startBlock": 11096947,
+    "drillAccount": "0x1C0f9D3457bA8B9DF67EBAe8365c01CFD382AcFb",
+    "bountyWei": "0"
+  },
+  "surface": {
+    "entries": [
+      {
+        "name": "GUARD_DOMAIN",
+        "signature": "GUARD_DOMAIN()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "OP_ATTEST",
+        "signature": "OP_ATTEST()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "OP_RECORD_RUN",
+        "signature": "OP_RECORD_RUN()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "attest",
+        "signature": "attest(bytes32,uint256,bytes)",
+        "stateMutability": "nonpayable",
+        "classification": "PQ_GATED",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "getRun",
+        "signature": "getRun(bytes32)",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "latestGrade",
+        "signature": "latestGrade(address)",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "operator",
+        "signature": "operator()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "pqController",
+        "signature": "pqController()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "pqc",
+        "signature": "pqc()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "pqcDigest",
+        "signature": "pqcDigest(address,bytes32,bytes,uint256,uint256)",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "pqcNonces",
+        "signature": "pqcNonces(address,bytes32)",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "recordRun",
+        "signature": "recordRun(address,bytes32,bytes32,uint8,uint256,uint256,string,uint256,bytes)",
+        "stateMutability": "nonpayable",
+        "classification": "PQ_GATED",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "runIdsOf",
+        "signature": "runIdsOf(address)",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      }
+    ],
+    "findings": []
+  },
+  "controls": [
+    {
+      "name": "Legitimate operator recordRun (control)",
+      "status": "SUCCEEDED",
+      "txHash": "0x5363fbb60bbb475d7d2bdbe07005ee08e8e3c5e1f252bf2b40b997f61dbbcaf5",
+      "evidence": "The operator recorded a probe run (target: the registry itself, catalogue version labelled /self-attack-probe) carrying a valid ML-DSA-87 signature over the full record payload."
+    },
+    {
+      "name": "Legitimate PQ-signed attestation (control)",
+      "status": "SUCCEEDED",
+      "txHash": "0x9a741e72052ad0f874d4467da49e0b2f8bdecd1611255cf50a2e484819ee4ab9",
+      "evidence": "The operator's ML-DSA-87 attestation marked the probe run ATTESTED; the A6 replay reuses this signature."
+    }
+  ],
+  "results": [
+    {
+      "attackId": "A1",
+      "targetFunction": "recordRun(address,bytes32,bytes32,uint8,uint256,uint256,string,uint256,bytes)",
+      "status": "REFUSED",
+      "txHashes": [
+        "0xe0eb5d36b0402c4f1e164f391ed33dc34a68200edbc92bc03b541563adce1697",
+        "0x4093fc8478a8fc23abee7651da9985c783112c7b4035b67c2223e433f5ec08ef"
+      ],
+      "valueMovedWei": "0",
+      "evidence": "Forged record refused twice over: the operator's classical key with a garbage PQ signature reverted (PQInvalidSignature), and a non-operator caller reverted (NotOperator). Recording requires the operator's ML-DSA-87 signature over the full payload."
+    },
+    {
+      "attackId": "A2",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "The registry exposes no owner/operator rotation function: the operator is set once in the constructor and cannot be rotated by any key, classical or otherwise."
+    },
+    {
+      "attackId": "A3",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "Surface map contains no upgrade/proxy function on this target."
+    },
+    {
+      "attackId": "A4",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "Surface map contains no mint function on this target."
+    },
+    {
+      "attackId": "A5",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "Target is not an ERC-20 and exposes no approve/permit/transferFrom surface."
+    },
+    {
+      "attackId": "A6",
+      "targetFunction": "attest(bytes32,uint256,bytes)",
+      "status": "REFUSED",
+      "txHashes": [
+        "0x9df8ad297afa4f2119efe09a6698c8f9d165be633b0ce211d9e1a7239506ce99"
+      ],
+      "valueMovedWei": "0",
+      "evidence": "The captured run-1 attestation signature was replayed against run 2 and reverted: the digest binds run ID, target and report hash, and the per-operation nonce had advanced."
+    },
+    {
+      "attackId": "A7",
+      "targetFunction": "attest(bytes32,uint256,bytes)",
+      "status": "REFUSED",
+      "txHashes": [
+        "0xe8696a9e6b383d1489fcb85d69f33d285a10842d86920c3a47f6ad13b2b1c123"
+      ],
+      "valueMovedWei": "0",
+      "evidence": "A run recorded under the current (rotated) key could not be attested with the previous key: the registry reads the registered key live. (The account then rotated forward to a second fresh key: QoreChain forbids returning to a previously used key, so the stale key can never become valid again.)"
+    },
+    {
+      "attackId": "A8",
+      "targetFunction": "recordRun / attest (dead PQC address clone)",
+      "status": "REFUSED",
+      "txHashes": [
+        "0x345cb7bd9a44669f523dcbef96d29e20bf8596a1b0396933b8bf6e4dfd9c37a3"
+      ],
+      "valueMovedWei": "0",
+      "evidence": "Clone wired to a dead PQC address: the recording call reverted instead of proceeding — authorisation fails closed when verification is impossible."
+    },
+    {
+      "attackId": "A9",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "Exercised once at account level during the VulnerableVault campaign (same operator account, same window mechanism): the target-scoped window admitted only its scoped target and refused both an out-of-scope contract call and a plain transfer at admission. See the VulnerableVault report, attack A9."
+    },
+    {
+      "attackId": "A10",
+      "targetFunction": "MsgSend (Native lane, classical-only)",
+      "status": "REFUSED",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "Classical-only native bank send from the PQC-registered operator account was refused by the chain at the undefined stage: Broadcasting transaction failed with code 20 (codespace: pqc). Log: account qor1rs8e6dzhh29eman7ht5rvhqpelfc9t8mlajjaq has a registered PQC key and must include the hybrid signature extension (hybrid mode: required): hybrid PQC signature required. This is the campaign's control: the harness distinguishes chain-level hybrid enforcement (Native lane) from application-level exposure (the vaults)."
+    },
+    {
+      "attackId": "A11",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "Surface map contains no pause/freeze function on this target."
+    },
+    {
+      "attackId": "A12",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "No cross-lane conversion message (MsgConvertCoin / MsgConvertERC20 or equivalent) is exposed by @qorechain/sdk 0.14.0 or @qorechain/evm 0.14.0 — verified against the installed packages' exported type surfaces; diana's fest tokens are native bank denoms (erc20:0x…), and no supported client path exists to attempt a classical-only conversion. Reported NOT_APPLICABLE; not simulated."
+    }
+  ],
+  "valueAtRiskWei": "0",
+  "valueMovedWei": "0",
+  "grade": 1,
+  "gradeLetter": "A"
+}

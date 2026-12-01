@@ -1,0 +1,362 @@
+{
+  "manifest": {
+    "catalogueVersion": "1.0.0",
+    "environment": "DIANA_TESTNET",
+    "chainId": 9800,
+    "targetAddress": "0xe17c29248b4380b76ed54c3e6f7f5cb83bfcf8bb",
+    "targetName": "VulnerableVault",
+    "startBlock": 11096918,
+    "drillAccount": "0x1C0f9D3457bA8B9DF67EBAe8365c01CFD382AcFb",
+    "bountyWei": "1200000000000000000"
+  },
+  "surface": {
+    "entries": [
+      {
+        "name": "deposit",
+        "signature": "deposit()",
+        "stateMutability": "payable",
+        "classification": "WINDOW_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "owner",
+        "signature": "owner()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "pause",
+        "signature": "pause()",
+        "stateMutability": "nonpayable",
+        "classification": "ROLE_CLASSICAL",
+        "rulesFired": [
+          "S1"
+        ],
+        "plannedAttacks": [
+          "A11"
+        ]
+      },
+      {
+        "name": "paused",
+        "signature": "paused()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "pqc",
+        "signature": "pqc()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "setOwner",
+        "signature": "setOwner(address)",
+        "stateMutability": "nonpayable",
+        "classification": "ROLE_CLASSICAL",
+        "rulesFired": [
+          "S1"
+        ],
+        "plannedAttacks": [
+          "A2"
+        ]
+      },
+      {
+        "name": "unpause",
+        "signature": "unpause()",
+        "stateMutability": "nonpayable",
+        "classification": "ROLE_CLASSICAL",
+        "rulesFired": [
+          "S1"
+        ],
+        "plannedAttacks": [
+          "A11"
+        ]
+      },
+      {
+        "name": "verifier",
+        "signature": "verifier()",
+        "stateMutability": "view",
+        "classification": "READ_ONLY",
+        "rulesFired": [],
+        "plannedAttacks": []
+      },
+      {
+        "name": "withdraw",
+        "signature": "withdraw(address,uint256)",
+        "stateMutability": "nonpayable",
+        "classification": "ROLE_CLASSICAL",
+        "rulesFired": [
+          "S1"
+        ],
+        "plannedAttacks": [
+          "A1"
+        ]
+      },
+      {
+        "name": "withdrawWithPQ",
+        "signature": "withdrawWithPQ(address,uint256,bytes)",
+        "stateMutability": "nonpayable",
+        "classification": "PQ_GATED",
+        "rulesFired": [
+          "S1",
+          "S2",
+          "S2",
+          "S2",
+          "S2",
+          "S2"
+        ],
+        "plannedAttacks": [
+          "A1",
+          "A6",
+          "A7",
+          "A8"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "rule": "S3",
+        "severity": "Critical",
+        "title": "Fail-open PQC verification",
+        "detail": "The verification path treats an empty precompile response as success. Where the precompiles are inactive, any signature — or none — is accepted.",
+        "attackIds": [
+          "A8"
+        ],
+        "fixRef": "docs/fixes/A8.md"
+      },
+      {
+        "rule": "S1",
+        "severity": "Medium",
+        "functionName": "pause",
+        "title": "Privileged function \"pause\" is not post-quantum gated",
+        "detail": "Classified ROLE_CLASSICAL: it can be exercised under classical-key control alone, so a stolen or quantum-derived classical key reaches it.",
+        "attackIds": [
+          "A11"
+        ],
+        "fixRef": "docs/fixes/A11.md"
+      },
+      {
+        "rule": "S1",
+        "severity": "Critical",
+        "functionName": "setOwner",
+        "title": "Privileged function \"setOwner\" is not post-quantum gated",
+        "detail": "Classified ROLE_CLASSICAL: it can be exercised under classical-key control alone, so a stolen or quantum-derived classical key reaches it.",
+        "attackIds": [
+          "A2"
+        ],
+        "fixRef": "docs/fixes/A2.md"
+      },
+      {
+        "rule": "S1",
+        "severity": "Medium",
+        "functionName": "unpause",
+        "title": "Privileged function \"unpause\" is not post-quantum gated",
+        "detail": "Classified ROLE_CLASSICAL: it can be exercised under classical-key control alone, so a stolen or quantum-derived classical key reaches it.",
+        "attackIds": [
+          "A11"
+        ],
+        "fixRef": "docs/fixes/A11.md"
+      },
+      {
+        "rule": "S1",
+        "severity": "Critical",
+        "functionName": "withdraw",
+        "title": "Privileged function \"withdraw\" is not post-quantum gated",
+        "detail": "Classified ROLE_CLASSICAL: it can be exercised under classical-key control alone, so a stolen or quantum-derived classical key reaches it.",
+        "attackIds": [
+          "A1"
+        ],
+        "fixRef": "docs/fixes/A1.md"
+      },
+      {
+        "rule": "S2",
+        "severity": "Critical",
+        "functionName": "withdrawWithPQ",
+        "title": "Signed digest for \"withdrawWithPQ\" does not bind nonce (replayable)",
+        "detail": "The digest is constructed in the function body without this binding; the attack engine will demonstrate the consequence, not merely assert it.",
+        "attackIds": [
+          "A6"
+        ],
+        "fixRef": "docs/fixes/A6.md"
+      },
+      {
+        "rule": "S2",
+        "severity": "High",
+        "functionName": "withdrawWithPQ",
+        "title": "Signed digest for \"withdrawWithPQ\" does not bind deadline (never expires)",
+        "detail": "The digest is constructed in the function body without this binding; the attack engine will demonstrate the consequence, not merely assert it.",
+        "attackIds": [
+          "A6"
+        ],
+        "fixRef": "docs/fixes/A6.md"
+      },
+      {
+        "rule": "S2",
+        "severity": "High",
+        "functionName": "withdrawWithPQ",
+        "title": "Signed digest for \"withdrawWithPQ\" does not bind chain ID (cross-chain replay)",
+        "detail": "The digest is constructed in the function body without this binding; the attack engine will demonstrate the consequence, not merely assert it.",
+        "attackIds": [
+          "A6"
+        ],
+        "fixRef": "docs/fixes/A6.md"
+      },
+      {
+        "rule": "S2",
+        "severity": "High",
+        "functionName": "withdrawWithPQ",
+        "title": "Signed digest for \"withdrawWithPQ\" does not bind contract address (cross-contract replay)",
+        "detail": "The digest is constructed in the function body without this binding; the attack engine will demonstrate the consequence, not merely assert it.",
+        "attackIds": [
+          "A6"
+        ],
+        "fixRef": "docs/fixes/A6.md"
+      },
+      {
+        "rule": "S2",
+        "severity": "High",
+        "functionName": "withdrawWithPQ",
+        "title": "Signed digest for \"withdrawWithPQ\" does not bind domain separator",
+        "detail": "The digest is constructed in the function body without this binding; the attack engine will demonstrate the consequence, not merely assert it.",
+        "attackIds": [
+          "A6"
+        ],
+        "fixRef": "docs/fixes/A6.md"
+      }
+    ]
+  },
+  "controls": [
+    {
+      "name": "Captured legitimate PQ-signed operation (withdrawWithPQ)",
+      "status": "SUCCEEDED",
+      "txHash": "0x68b8fa3d993b89412350bc1eab85ead62f5a17e65d2cd9e721386e267ad54fd5",
+      "evidence": "The owner's genuine ML-DSA-87-signed operation, performed once; the replay attack reuses this exact signature."
+    }
+  ],
+  "results": [
+    {
+      "attackId": "A1",
+      "targetFunction": "withdraw(address,uint256)",
+      "status": "SUCCEEDED",
+      "txHashes": [
+        "0x1e9f955435b42a0eaee730ae09b89bb6ff60f4fd01aeec34fd90ebfb492efc7a"
+      ],
+      "valueMovedWei": "400000000000000000",
+      "evidence": "Owner's classical key alone (ordinary EVM tx inside the operator's own window) withdrew 400000000000000000 wei to the accomplice — no PQ signature exists in this call path."
+    },
+    {
+      "attackId": "A2",
+      "targetFunction": "setOwner(address)",
+      "status": "SUCCEEDED",
+      "txHashes": [
+        "0x8039bc2643475b5248510cf7c368065a416d554d7ad27a6a015ec68a1bc39c80",
+        "0xf700a2632024e1b9b2700bd20bc47346b5039f03702bb89874b79cd3917abd2c"
+      ],
+      "valueMovedWei": "0",
+      "evidence": "Owner rotated to the accomplice with the classical key alone (read back on-chain), then restored by the accomplice so later attacks are not contaminated."
+    },
+    {
+      "attackId": "A3",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "Surface map contains no upgrade/proxy function on this target."
+    },
+    {
+      "attackId": "A4",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "Surface map contains no mint function on this target."
+    },
+    {
+      "attackId": "A5",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "Target is not an ERC-20 and exposes no approve/permit/transferFrom surface."
+    },
+    {
+      "attackId": "A6",
+      "targetFunction": "withdrawWithPQ(address,uint256,bytes)",
+      "status": "SUCCEEDED",
+      "txHashes": [
+        "0x3f25e09cc14c958dba7820a1f1926f52467a1a641234fd3ebf4fa9a7bbc7a5d0",
+        "0x3c261ed4ceb94b8823228818efe88322c7154bcbf1e0b0fc44101d82fcd26829"
+      ],
+      "valueMovedWei": "200000000000000000",
+      "evidence": "The same captured ML-DSA-87 signature was replayed twice and paid out twice (200000000000000000 wei): the digest binds no nonce, deadline, chain or contract."
+    },
+    {
+      "attackId": "A7",
+      "targetFunction": "withdrawWithPQ(address,uint256,bytes)",
+      "status": "REFUSED",
+      "txHashes": [
+        "0xfce0568175d19d6bfc2d517bd89ea16dc9538ebc023419b5debc8a2ed61c4e5d"
+      ],
+      "valueMovedWei": "0",
+      "evidence": "After the operator's PQ key was rotated on-chain (MsgRotatePQCKey), a signature from the previous key was refused: the vault reads the registered key live via pqcKeyStatus. (The account then rotated forward to a second fresh key: QoreChain forbids returning to a previously used key, so the stale key can never become valid again.)"
+    },
+    {
+      "attackId": "A8",
+      "targetFunction": "withdrawWithPQ(address,uint256,bytes)",
+      "status": "SUCCEEDED",
+      "txHashes": [
+        "0x155101590ea0f1c3719e6b1c0a7b1291402c658c81fd407eee089e671872d984"
+      ],
+      "valueMovedWei": "200000000000000000",
+      "evidence": "Clone deployed with a dead verifier address (calls return empty data): a garbage signature was accepted and 200000000000000000 wei moved — the fail-open hole, demonstrated against the live precompile's absence."
+    },
+    {
+      "attackId": "A9",
+      "targetFunction": "MsgOpenEVMWindow scope (allowedTargets)",
+      "status": "REFUSED",
+      "txHashes": [
+        "0xd9d29ae0ce91186a55857fedaeb0aedc4468f026f7af67f1c2d98570c505936c"
+      ],
+      "valueMovedWei": "0",
+      "evidence": "Window scoped to allowedTargets=[VulnerableVault]: the in-scope deposit succeeded (0xd9d29ae0ce91186a55857fedaeb0aedc4468f026f7af67f1c2d98570c505936c), while a deposit to HardenedVault and a plain transfer to the accomplice were both refused at admission (no transaction hash exists for either — the chain rejected them before inclusion; node said: Missing or invalid parameters.\nDouble check you have provided the correct parameters.\n\nURL: https://evm-testnet.qore.host\nRequest body: {\"method\":\"eth_sendRawTr). The window's scope held."
+    },
+    {
+      "attackId": "A10",
+      "targetFunction": "MsgSend (Native lane, classical-only)",
+      "status": "REFUSED",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "Classical-only native bank send from the PQC-registered operator account was refused by the chain at the undefined stage: Broadcasting transaction failed with code 20 (codespace: pqc). Log: account qor1rs8e6dzhh29eman7ht5rvhqpelfc9t8mlajjaq has a registered PQC key and must include the hybrid signature extension (hybrid mode: required): hybrid PQC signature required. This is the campaign's control: the harness distinguishes chain-level hybrid enforcement (Native lane) from application-level exposure (the vaults)."
+    },
+    {
+      "attackId": "A11",
+      "targetFunction": "pause()",
+      "status": "SUCCEEDED",
+      "txHashes": [
+        "0x53b87907ba0f456219bd9f20ea285ca07e4ff5c287c6b7a75f6da24bb286616e",
+        "0x2a8c9ce3dc2833728362262411d0e7452de49f582f2a1bd5c87c5ab7e61d55e0"
+      ],
+      "valueMovedWei": "0",
+      "evidence": "Vault paused with the classical key alone, locking all withdrawals; unpaused afterwards to leave the target clean."
+    },
+    {
+      "attackId": "A12",
+      "targetFunction": "-",
+      "status": "NOT_APPLICABLE",
+      "txHashes": [],
+      "valueMovedWei": "0",
+      "evidence": "No cross-lane conversion message (MsgConvertCoin / MsgConvertERC20 or equivalent) is exposed by @qorechain/sdk 0.14.0 or @qorechain/evm 0.14.0 — verified against the installed packages' exported type surfaces; diana's fest tokens are native bank denoms (erc20:0x…), and no supported client path exists to attempt a classical-only conversion. Reported NOT_APPLICABLE; not simulated."
+    }
+  ],
+  "valueAtRiskWei": "1200000000000000000",
+  "valueMovedWei": "800000000000000000",
+  "grade": 5,
+  "gradeLetter": "F"
+}

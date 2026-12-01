@@ -1,11 +1,11 @@
 # QoreGauntlet — fest project page copy
 
-Copy for the Build Before Q-Day project page. Everything below the
-"Testnet addresses" heading marked PLACEHOLDER is filled in after the
-diana deployment lands; nothing in this draft invents an address, a
-transaction, or a testnet result. Campaign figures quoted are from
-the verified local runs in docs/VERIFICATION.md and are labelled
-local there and here.
+Copy for the Build Before Q-Day project page. The diana deployment
+landed on 1 December 2026: the "Testnet addresses" section below is
+filled with the real deployed addresses, and the full record
+(deployment txs, campaign, attestations, findings) is in
+docs/DEPLOYMENT.md. Campaign figures quoted from local runs are
+labelled local; diana figures are labelled testnet.
 
 ---
 
@@ -131,23 +131,40 @@ moved** after the self-attack fix.
 | `pqcVerify` | The Verdict Registry's attestation and recording, and the entire Fix Kit, are built on `pqcVerify` + `pqcKeyStatus` against the signer's chain-registered key. |
 | Two-stage QCAI audit | **Pending** (dashboard sign-in required) — steps and mapping prepared in `docs/AUDIT.md`; reports will be filed in `docs/audit/`. |
 | Foundry or Hardhat tests | Foundry throughout: 33 tests passing, including per-hole exploit demonstrations and the self-attack regression tests. |
-| Deployed and tested on diana | **Pending deployment** — contracts, deployment path and campaign runner are built and verified locally; live deployment and the testnet acceptance campaign follow the fest-registered funded testnet account (see addresses section below). |
+| Deployed and tested on diana | **Done** — all contracts deployed on diana with the production precompile adapter; the full 12-attack acceptance campaign ran on-chain (VulnerableVault grade F, 0.8 of 1.2 QOR moved; HardenedVault, PQVault and the VerdictRegistry itself grade A, 0 moved; A9 window scope held, A10 refused by the chain, A12 not applicable — no client path exists); all four runs recorded and attested in the on-chain VerdictRegistry. Full record: docs/DEPLOYMENT.md. |
 
 ## Testnet addresses
 
-> **PLACEHOLDER — TO BE FILLED AFTER THE DIANA DEPLOYMENT.**
-> No QoreGauntlet contract has been deployed to qorechain-diana yet,
-> so there are no testnet addresses to list. This section is where
-> the following will be published the moment deployment lands, and
-> the project page's "Testnet addresses" field will list the same
-> addresses (fest checks only count transactions from listed
-> addresses):
->
-> - Verdict Registry (EVM): `0x… — PENDING DEPLOYMENT`
-> - VulnerableVault (reference target): `0x… — PENDING DEPLOYMENT`
-> - HardenedVault (reference target): `0x… — PENDING DEPLOYMENT`
-> - Operator account (qor1… / 0x…): `— PENDING`
-> - Drill account used for campaigns (qor1… / 0x…): `— PENDING`
+Deployed on qorechain-diana (EVM chain ID 9800), 1 December 2026.
+Full record with every transaction hash: docs/DEPLOYMENT.md.
+
+Accounts (both listed, labelled by role):
+
+- Registered fest account (project owner's QoreX wallet):
+  `qor1dxk0wjg9xh9zg76gwu5ea23me70jt75wdapg6g` /
+  `0x69acf7490535ca247b4877299eaa3bcf9f25fa8e`
+- Operator account (deployed the contracts, ran the campaigns and
+  attests the runs):
+  `qor1rs8e6dzhh29eman7ht5rvhqpelfc9t8mlajjaq` /
+  `0x1C0f9D3457bA8B9DF67EBAe8365c01CFD382AcFb`
+- Drill account (receives drained funds during attack runs):
+  `qor1ymzvqk5l2nw4p33g6qdtl8s7d2x34eyxp7m7k3` /
+  `0x26c4c05a9f54dd50c628D01aBF9e1e6a8D1ae486`
+
+Contracts (EVM):
+
+- QoreChainPQCAdapter: `0xdba5f09d56086687f5f91c4c28fc837d1bb7caa0`
+- Verdict Registry: `0x17a51c21d4d70fe6ad6cf9904bf6e7acc608dfbd`
+- VulnerableVault (reference target):
+  `0xe17c29248b4380b76ed54c3e6f7f5cb83bfcf8bb`
+- HardenedVault (reference target):
+  `0x84b0648ecdef78a1cdf62a746c1d5bc7eac4c658`
+- PQVault (Fix Kit vault): `0x456bd54869be8774e5e72a357058314b589dc7d5`
+
+On-chain campaign verdicts (recorded + attested in the Registry):
+VulnerableVault **grade F** (0.8 of 1.2 QOR moved), HardenedVault
+**grade A**, PQVault **grade A**, VerdictRegistry **grade A** (all
+0 moved).
 
 ## Links
 

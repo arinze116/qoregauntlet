@@ -353,3 +353,55 @@ the official docs page "Contract Auditor"
   exact call) completed as run `5e458e8a-a617-492f-ac4b-3ff2e812a56c`,
   grade F, report hash
   `beb0fe2c62dca1ad9da93c73af0e151311adf60173485ad15bdb5032ed19e2b7`.
+
+## Diana testnet deployment + campaign (LIVE, 1 December 2026)
+
+Full record with every address and transaction hash:
+`docs/DEPLOYMENT.md`. Summary of what was verified on-chain:
+
+- **Accounts.** Operator funded with 50 QOR; PQC keys registered
+  with proof of possession for the operator (tx `82383CE8…D5F`,
+  height 11096615) and the accomplice/drill account (tx
+  `4F7A45F3…4163`), each verified by reading the registration back
+  (`fetchPqcStatus`: algorithmId 1, 2,592-byte pubkey byte-identical
+  to the local keypair, possessionProven true).
+- **Deployment (v2).** Five contracts deployed inside a scoped EVM
+  window with the production `QoreChainPQCAdapter` against the real
+  precompiles (blocks 11096895–11096902); contract code present at
+  every address; the adapter's `pqcKeyStatus(operator)` read-back
+  byte-identical to the registered key.
+- **Campaign.** The full 12-attack catalogue ran on diana against
+  all four targets (reports in `scripts/testnet/reports/`,
+  environment `DIANA_TESTNET`): VulnerableVault grade **F** (A1/A2/
+  A6/A8/A11 succeeded, 0.8 of 1.2 QOR moved), HardenedVault **A**,
+  PQVault **A**, VerdictRegistry **A** (self-attack: classical-only
+  recordRun/attest refused on-chain). A9 window scope held (out-of-
+  scope calls refused at admission, no tx hash exists for them);
+  A10 classical-only native send refused by the chain; A7 stale-key
+  signatures refused on all four targets after a real on-chain key
+  rotation; A12 NOT_APPLICABLE (no conversion message exists in
+  either SDK package — checked, not simulated). Every legitimate
+  control operation succeeded.
+- **Attestation.** All four runs recorded and attested in the
+  deployed VerdictRegistry with ML-DSA-87 signatures from the
+  operator's registered key, then verified via `latestGrade` /
+  `getRun` from an independent client (grade, run ID, report hash,
+  values and attested flag all match the reports).
+- **Finding 1 — signature length.** The v1 deployment's adapter
+  enforced the FIPS 204 textbook length 4,595 and reverted every
+  real signature: the chain's canonical ML-DSA-87 signature is
+  **4,627 bytes** (SDK constant `ML_DSA_87_SIGNATURE_LENGTH`; a full
+  4,627-byte signature verifies via the SDK, neither 4,595-byte
+  slice does). Local tests could not see this (MockPQC enforces no
+  length; the adapter is unused locally). Fixed and redeployed;
+  forge suite still 33/33.
+- **Finding 2 — rotation is one-way.** The chain rejects
+  re-registering a previously used key ("an account may not return
+  to a key it rotated or migrated away from"), verified by a
+  rotate-back attempt refused at simulation. A7 therefore ends on a
+  second fresh key; the operator's resting registered key is
+  rotation-v2, and the pipeline resolves the registered keypair
+  before signing (`lib.resolveRegisteredPqc`).
+- **Finding 3 — SDK status cache.** `fetchPqcStatus` caches per
+  process; the pipeline clears the cache before every probe and
+  runs stages as separate processes.

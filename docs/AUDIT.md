@@ -91,7 +91,7 @@ and which tests cover it:
   at `0x…0A02` (ABIs taken from the installed `@qorechain/evm`
   0.14.0 `IQORE_PQC_ABI`, recorded in docs/VERIFICATION.md). The
   adapter enforces ML-DSA-87 sizes (pubkey 2592 bytes, signature
-  4595 bytes) and **reverts on empty or short precompile returns** —
+  4627 bytes) and **reverts on empty or short precompile returns** —
   authorisation fails closed (attack A8 defence).
 - `contracts/src/fixkit/PQGuard.sol` is the authorisation base. On
   every privileged call it (1) reads the signer's *currently

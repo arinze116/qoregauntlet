@@ -7,15 +7,23 @@ import {IPQC, IPQCVerifier, IPQCKeyStatus} from "./IPQC.sol";
 ///         precompiles on diana/mainnet and FAILS CLOSED — any unsuccessful
 ///         call or empty/short return data reverts instead of being treated
 ///         as a negative or positive answer (SPEC §5.6, §9.6).
-/// @dev ML-DSA-87 size checks (FIPS 204: public key 2592 bytes, signature
-///      4595 bytes) are enforced here, at the production boundary, so the
-///      Fix Kit logic above it stays verifier-agnostic.
+/// @dev ML-DSA-87 size checks are enforced here, at the production
+///      boundary, so the Fix Kit logic above it stays verifier-agnostic.
+///      The lengths are the CHAIN's canonical lengths, taken from the
+///      installed qorechain SDK 0.14.0 (`ML_DSA_87_PUBLIC_KEY_LENGTH`
+///      2592, `ML_DSA_87_SIGNATURE_LENGTH` 4627) — NOT the bare FIPS 204
+///      signature size (4595): QoreChain's verifiable signature unit is
+///      the SDK's 4627-byte encoding, and neither 4595-byte slice of it
+///      verifies. The first version of this adapter enforced 4595 and
+///      reverted every real signature; the diana testnet campaign
+///      caught it (see docs/VERIFICATION.md). Take lengths from the
+///      SDK, never from the textbook.
 contract QoreChainPQCAdapter is IPQC {
     address public constant PQC_VERIFY_PRECOMPILE = 0x0000000000000000000000000000000000000a01;
     address public constant PQC_KEY_STATUS_PRECOMPILE = 0x0000000000000000000000000000000000000a02;
 
     uint256 public constant MLDSA87_PUBKEY_LENGTH = 2592;
-    uint256 public constant MLDSA87_SIGNATURE_LENGTH = 4595;
+    uint256 public constant MLDSA87_SIGNATURE_LENGTH = 4627;
 
     error PrecompileUnavailable();
     error InvalidPubkeyLength();
