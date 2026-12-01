@@ -26,6 +26,39 @@ Post-Quantum dApp · Expert (developer tooling)
 
 ## Description (About)
 
+**The guarantee: a stolen classical key must move 0 funds
+against a PQ-hardened contract.** That is the claim QoreGauntlet
+exists to test — and on diana it was measured, not asserted:
+under the full 12-attack catalogue, HardenedVault, PQVault and
+QoreGauntlet's own Verdict Registry each moved **0**, with all
+three verdicts attested on-chain. Against the unhardened
+reference vault, the same stolen key moved **0.8 of 1.2 QOR**
+(A1 drain 0.4 + A6 replay 0.2 + A8 fail-open 0.2) and seized
+owner rotation and pause besides. Every number on this page is
+registered in the repository's `docs/CLAIM-LEDGER.md`.
+
+**Only possible on QoreChain.** QoreGauntlet is built on
+QoreChain's `pqcVerify` (0x0A01) and `pqcKeyStatus` (0x0A02)
+precompiles, its ML-DSA-87 key registry and its scoped EVM
+authorisation windows. Those exist on no other chain — remove
+QoreChain and nothing is left: no registry to attest to, no
+precompile to verify a post-quantum signature inside a contract,
+no window scope for the chain itself to refuse.
+
+**Live demo (no install, no wallet):**
+https://qoregauntlet.vercel.app ·
+API: https://qoregauntlet-api-arinzechristian.vercel.app
+
+**Headline results — live diana campaign, attested on-chain:**
+VulnerableVault **grade F** (0.8 of 1.2 QOR moved — A1/A2/A6/A8/A11
+all succeeded); HardenedVault **grade A**, PQVault **grade A**,
+VerdictRegistry **grade A** (0 moved). A9 (window abuse) refused by
+window scope at admission; A10 (Native-lane control) refused by
+the chain itself; A7 refused on all targets after a real key
+rotation; A12 not applicable (no conversion message exists in the
+SDK — documented, not simulated). Tests: forge 33/33, scanner
+19/19, engine 18/18, API 8/8.
+
 QoreChain's Native lane is protected by mandatory hybrid signatures
 (secp256k1 + ML-DSA-87). Its EVM lane is not, by itself: an EVM
 transaction is admitted from any account with a registered ML-DSA-87
@@ -136,6 +169,31 @@ and those local reports remain in the repository, labelled LOCAL.)
 | Foundry or Hardhat tests | Foundry throughout: 33 tests passing, including per-hole exploit demonstrations and the self-attack regression tests. |
 | Deployed and tested on diana | **Done** — all contracts deployed on diana with the production precompile adapter; the full 12-attack acceptance campaign ran on-chain (VulnerableVault grade F, 0.8 of 1.2 QOR moved; HardenedVault, PQVault and the VerdictRegistry itself grade A, 0 moved; A9 window scope held, A10 refused by the chain, A12 not applicable — no client path exists); all four runs recorded and attested in the on-chain VerdictRegistry. Full record: docs/DEPLOYMENT.md. |
 
+## Limitations — stated, not buried
+
+- **QCAI two-stage audit: pending.** A category requirement; it
+  needs the project owner's own QoreChain Dashboard sign-in
+  (dashboard.qorechain.io/audit) — no account-free path exists.
+  Exact steps and finding-response mapping prepared in
+  `docs/AUDIT.md`; no audit is claimed until the reports exist.
+- **A12 (cross-lane conversion): NOT_APPLICABLE.** Neither
+  `@qorechain/sdk` 0.14.0 nor `@qorechain/evm` 0.14.0 exposes a
+  conversion message, so the attack has no client path and was
+  not simulated. 11 of 12 catalogue attacks execute.
+- **The v1 deployment remains on-chain as labelled history.** Its
+  adapter enforced the FIPS 204 textbook ML-DSA-87 signature size
+  (4,595 bytes) and reverted every genuine signature — the chain's
+  canonical encoding is 4,627 bytes (SDK constant). Fixed in
+  commit `6c7ccc2`, redeployed as v2; no v1 run is attested. This
+  discrepancy is also the project's finding for the QoreChain
+  team — full evidence in `docs/DEPLOYMENT.md`.
+- **Local results are labelled LOCAL.** The web demo's reference
+  campaigns are Anvil runs (MockPQC); real ML-DSA verification
+  happens only on diana, where the headline results were produced.
+- **The hosted API is a serving deployment** of the seeded and
+  recorded runs; executing a new campaign requires the local
+  runner.
+
 ## Testnet addresses
 
 Deployed on qorechain-diana (EVM chain ID 9800), 1 December 2026.
@@ -171,6 +229,8 @@ VulnerableVault **grade F** (0.8 of 1.2 QOR moved), HardenedVault
 
 ## Links
 
+- **Live demo:** https://qoregauntlet.vercel.app
+- **Live API:** https://qoregauntlet-api-arinzechristian.vercel.app
 - Repository: https://github.com/arinze116/qoregauntlet
 - Full specification: `docs/SPEC.md` in the repository
 - Verification log (every claim, with its evidence):

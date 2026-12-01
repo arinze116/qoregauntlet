@@ -12,11 +12,22 @@ export function ChainStatus() {
       .then(setData)
       .catch(() => setData({ error: "chain read failed" }));
   }, []);
-  if (!data) return <span className="mono small dim">DIANA — reading…</span>;
-  if (data.error) return <span className="mono small" style={{ color: "var(--caution)" }}>DIANA — {data.error}</span>;
+  if (!data)
+    return (
+      <span className="tnum font-mono text-[0.75rem] uppercase tracking-[0.08em] text-ink-3">
+        Diana — reading…
+      </span>
+    );
+  if (data.error)
+    return (
+      <span className="font-mono text-[0.75rem] uppercase tracking-[0.08em] text-caution">
+        Diana — {data.error}
+      </span>
+    );
   return (
-    <span className="mono small dim">
-      DIANA TESTNET — CHAIN {data.chainId} · BLOCK {data.height}
+    <span className="tnum inline-flex items-center gap-2 font-mono text-[0.75rem] uppercase tracking-[0.08em] text-ink-2">
+      <span aria-hidden className="pulse-dot inline-block h-[7px] w-[7px] rounded-full bg-held" />
+      Diana · block {data.height}
     </span>
   );
 }

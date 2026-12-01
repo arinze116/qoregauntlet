@@ -115,6 +115,108 @@ PQVault
 VerdictRegistry
 `0x5567e4cf97af693eed9b007f496ccb369907828cfaa8c9a0c3e820671378e0f2`.
 
+One disclosure so the on-chain record reads exactly as it is:
+the Registry also holds **three earlier records against itself as
+a target** (run IDs `0x04562aba…`, `0xd2525a60…`, `0xbff55097…`,
+recorded 16:22–16:29 UTC, before the campaign records above).
+They are the attestation pipeline's self-attack **probe** records
+— catalogue version `1.0.0/self-attack-probe`, grade A, 0 moved,
+same report hash `0xf683fdef…` — rehearsals of the record/attest
+path, not campaign runs. `runIdsOf` therefore returns 4 entries
+for the Registry target; `latestGrade` returns the campaign run
+in the table above, which is the run this document cites.
+(Disclosed at the 1 December correspondence gate; see
+`docs/CLAIM-LEDGER.md` row 32.)
+
+## Live demo (Vercel, deployed 1 December 2026)
+
+So a judge needs no install, no wallet and no local server:
+
+- **Web platform:** https://qoregauntlet.vercel.app
+  (Next.js, project `qoregauntlet`)
+- **API:** https://qoregauntlet-api-arinzechristian.vercel.app
+  (project `qoregauntlet-api`; routes under `/api/v1/`)
+
+The web app reads the API server-side via its `QG_API_URL` env var,
+set to the API URL above. Both deployments were assembled from this
+repository tree (the workspace packages `@qoregauntlet/shared`,
+`@qoregauntlet/scanner` and `@qoregauntlet/engine` vendored from
+their built `dist/` output, because they are not published to npm);
+the API runs the repository's own `createApiServer` from
+`apps/api/dist` behind a thin serverless entry, seeded from the
+committed `apps/api/data/store.json`.
+
+Verified end-to-end from the public URLs after deployment: every
+web route returns 200 (`/`, `/targets/new`, `/targets/<id>`,
+`/runs/<id>` for both seeded reference runs, `/leaderboard`,
+`/fix-kit`, `/methodology`, `/api/chain`); the VulnerableVault
+report page shows **grade F, 8 ETH moved of 12 ETH at risk** with
+its SHA-256 report hash, the HardenedVault report page shows
+**grade A, 0 ETH moved**; `/api/chain` answers from a live SDK read
+(`{"chainId":"qorechain-diana","height":…}`, height advancing); the
+API's `/api/v1/targets`, `/api/v1/runs`, `/api/v1/leaderboard` and
+`/api/v1/runs/<id>/report` all return the seeded campaigns.
+
+Hosted-API caveat, stated plainly: on Vercel the JSON store is
+seeded into the function's writable `/tmp` per instance, so the
+hosted API is a faithful read/serving deployment of the seeded and
+recorded runs; *executing* a new campaign still requires the local
+runner (it spawns Anvil), exactly as documented for local use.
+
+## Bytecode ↔ repository consistency check (1 December 2026)
+
+Lesson: the artefact judged must be the artefact shipped. Checked
+by comparing `eth_getCode` at each v2 address against the
+`deployedBytecode` of the contracts in this tree (`forge build`):
+
+- `QoreChainPQCAdapter` — **byte-exact** (1,596 B), and it is the
+  fixed 4,627-byte version (see the finding below).
+- `VerdictRegistry` (4,859 B), `VulnerableVault` (2,685 B),
+  `HardenedVault` (6,314 B), `PQVault` (6,314 B) — identical except
+  inside the artifacts' declared immutable ranges, where the
+  on-chain values are exactly the constructor immutables of the v2
+  deployment: the v2 adapter address
+  `0xdba5f09d56086687f5f91c4c28fc837d1bb7caa0`, the `pqcVerify`
+  precompile address `0x…0A01`, `10^18` wei value parameters and a
+  3,600-second timelock. No other byte differs — the deployed
+  contracts are the contracts in this tree, compiled from the
+  pushed sources.
+
+## Finding for the QoreChain team — ML-DSA-87 signatures are 4,627 bytes on this chain, not the FIPS 204 textbook 4,595
+
+**Summary:** code written against the FIPS 204 ML-DSA-87 signature
+size (4,595 bytes) will revert every genuine signature on
+QoreChain. The chain's canonical, verifiable signature unit is the
+SDK's **4,627-byte** encoding — 32 bytes longer than the textbook
+signature.
+
+**Evidence:**
+
+- `@qorechain/sdk` 0.14.0 exports the constant
+  `ML_DSA_87_SIGNATURE_LENGTH = 4627`. A full 4,627-byte signature
+  produced by the SDK verifies (via the SDK and via the
+  `pqcVerify` precompile through this project's adapter); neither
+  4,595-byte slice of a real signature verifies.
+- This project's first diana deployment (v1, below) enforced 4,595
+  in `QoreChainPQCAdapter` and reverted **every** genuine
+  signature — every PQGuard-gated contract was unusable on-chain
+  while all 33 local tests passed, because the local `MockPQC`
+  enforces no signature length and the adapter is unused locally.
+- Fix: commit `6c7ccc2` ("Fix QoreChainPQCAdapter signature length:
+  4595 -> 4627 (chain canonical)") takes the length from the SDK
+  constant; forge suite still 33/33; redeployed as v2 above.
+
+**Why this matters beyond this project:** any developer porting
+ML-DSA-87 code from FIPS 204 (or from another chain's
+documentation) will hard-code 4,595 and ship exactly this bug —
+and, like us, they will not see it in local tests if their test
+double doesn't enforce lengths. A line in the QoreChain docs
+stating the 4,627-byte canonical encoding (and what the extra 32
+bytes are) would close the trap. This is the project's upstream
+give-back: a measured, reproducible discrepancy between the
+standard and the chain, found by deploying against the real
+precompiles.
+
 ## Findings from the live deployment
 
 1. **The 4,595-byte bug (v1 deployment, superseded).** The first

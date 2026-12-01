@@ -137,6 +137,11 @@ interface instead of forge-std):
 - `src/pqc/QoreChainPQCAdapter.sol` — production adapter forwarding to
   0x…0a01 / 0x…0a02, enforcing ML-DSA-87 sizes (pubkey 2592 B, signature
   4595 B) and reverting on empty/short precompile returns (fail-closed).
+  *(Erratum, found on diana: the 4595 B signature size above is the
+  FIPS 204 textbook value and is wrong for this chain — the canonical
+  size is 4627 B. The adapter in the current tree enforces 4627; see
+  "Finding 1 — signature length" in the diana section below and the
+  headed finding in docs/DEPLOYMENT.md.)*
 - `src/pqc/MockPQC.sol` — test-only key registry + signature mock (see the
   design decision above; labelled a mock in its own source).
 - `src/fixkit/PQGuard.sol` — digest binding domain/chain/contract/signer/
@@ -219,6 +224,9 @@ validates authorisation logic and value flow, not ML-DSA cryptography.
   registration). No such account/keys are available in this environment, so
   these remain undone and are **not** simulated or fabricated. The local
   Anvil campaign is the labelled substitute for engine validation.
+  *(Superseded later the same day: the funded account was obtained and
+  every step in this list was executed on diana — see "Diana testnet
+  deployment + campaign (LIVE)" at the end of this log.)*
 
 ## Self-attack — QoreGauntlet vs its own contracts (SPEC §9.7, local, 1 December 2026)
 
@@ -405,3 +413,116 @@ Full record with every address and transaction hash:
 - **Finding 3 — SDK status cache.** `fetchPqcStatus` caches per
   process; the pipeline clears the cache before every probe and
   runs stages as separate processes.
+
+## Fe-winners pass — live demo + consistency re-verification (1 December 2026)
+
+- **Vercel deployment.** Web (Next.js) deployed as project
+  `qoregauntlet` (renamed from `qoregauntlet-web` on 2026-12-01; production domain qoregauntlet.vercel.app), API as `qoregauntlet-api`, web wired to the
+  API via `QG_API_URL`. Verified from the public URLs: all web
+  routes 200 (`/`, `/targets/new`, `/targets/<id>`, both seeded
+  `/runs/<id>` report pages, `/leaderboard`, `/fix-kit`,
+  `/methodology`, `/api/chain`); VulnerableVault report shows grade
+  F with 8 ETH of 12 ETH moved and its report hash; HardenedVault
+  report shows grade A, 0 moved; `/api/chain` returned a live diana
+  height; API `/api/v1/targets|runs|leaderboard` and the run report
+  endpoint return the seeded campaigns. URLs and the full record:
+  docs/DEPLOYMENT.md, "Live demo".
+- **Bytecode ↔ tree.** `eth_getCode` at the five v2 addresses vs
+  `forge build` artifacts: adapter byte-exact (and it is the
+  4,627-byte build); the other four identical outside their
+  declared immutable ranges, whose on-chain values are the v2
+  adapter address, the 0x…0A01 precompile, 10^18-wei parameters
+  and the 3,600 s timelock. Address sets in README, docs/PITCH.md
+  and docs/DEPLOYMENT.md cross-checked identical (the only other
+  addresses in DEPLOYMENT.md are the labelled v1 history and run
+  IDs/report hashes).
+- **Suites re-run for this pass:** forge **33/33**, scanner
+  **19/19**, engine **18/18**, API **8/8** — all green.
+
+## Enoch-standard correspondence gate (1 December 2026)
+
+The full gate, run before the submission deadline: every headline
+number in every public surface re-derived from its source of
+truth, and the README restructured to the claims-register
+template (invariant as headline; problem as arithmetic;
+mechanisms with parameters and named refusal codes; honesty
+table; reproduce commands with expected output). Every claim is
+registered in `docs/CLAIM-LEDGER.md` (45 claims).
+
+**Suites — actually re-run, output recorded:**
+
+- `forge test` (contracts): **33 passed, 0 failed**, 4 suites.
+- `vitest run` (packages/scanner): **19 passed (19)**.
+- `vitest run` (packages/engine): **18 passed (18)**.
+- `vitest run` (apps/api): **8 passed (8)**.
+
+**On-chain — re-read via `https://evm-testnet.qore.host` at block
+11100389:**
+
+- `eth_chainId` = 9800 (`qorechain-diana`).
+- `eth_getCode` lengths at the five v2 addresses: adapter
+  **1,596 B**, registry **4,859 B**, VulnerableVault **2,685 B**,
+  HardenedVault **6,314 B**, PQVault **6,314 B** — all exact
+  against docs/DEPLOYMENT.md's consistency check.
+- `latestGrade` × 4 targets: VulnerableVault **5 (F)**,
+  HardenedVault **1 (A)**, PQVault **1 (A)**, VerdictRegistry
+  **1 (A)** — all attested = true, all run IDs matching
+  DEPLOYMENT.md.
+- `getRun` × 4 campaign runs, decoded field-by-field: target,
+  reportHash (`0x64e03c50…`, `0xeaa1d013…`, `0xe4d1aace…`,
+  `0x5567e4cf…`), grade, valueAtRisk (1.2 / 1.0 / 1.0 / 0 QOR),
+  valueMoved (0.8 / 0 / 0 / 0 QOR), catalogueVersion `1.0.0`,
+  attested — every field matches DEPLOYMENT.md and
+  `scripts/testnet/reports/*.json`.
+- Operator: balance **32.976049275 QOR** (documented 32.976049),
+  nonce **93** (documented 93 EVM transactions). Accomplice:
+  **4.399896 QOR**, exact to the documented wei.
+
+**Cross-checks:** `scripts/testnet/state.json` vs DEPLOYMENT.md
+(five v2 deployments — address/tx/block all match; attestations;
+native registration and rotation txs; the labelled v1 record);
+API store vs the local claims (runs `89259471…` F 8/12 ETH,
+`f1b96c1f…` A 0/10, `51f188ba…` registry A, `8f47c822…` PQVault
+A); address sets in README = PITCH (identical 8); UI numbers
+(fix-kit 4,627-byte passage; methodology grade thresholds vs
+`gradeFor` in `packages/engine/src/localCampaign.ts` — exact);
+DEMO-SCRIPT figures; SDK constant read from the installed
+package (`ML_DSA_87_SIGNATURE_LENGTH = 4627`).
+
+**Discrepancies found — 4, all in `AI_USAGE.md`, all fixed in
+that citing document (never in a source of truth):**
+
+1. Contracts verification claimed "Foundry suite, 30/30" —
+   stale since the self-attack fix. Corrected to 33/33 with the
+   30 → 33 history stated.
+2. Engine verification claimed "Vitest 9/9" — stale since the
+   self-attack campaigns were added. Corrected to 18/18.
+3. "`SPEC.md` (603 lines)" — the file is 607 lines. Corrected.
+4. "Honest limits" claimed live diana deployment and campaigns
+   were *blocked* on a funded account — superseded by the
+   completed deployment/campaign/attestation recorded in
+   DEPLOYMENT.md. Rewritten to state what happened and what
+   genuinely remains (the QCAI audit, pending the owner's
+   Dashboard sign-in).
+
+**Observation (not a discrepancy):** the Registry target carries
+three earlier **probe** records (catalogue
+`1.0.0/self-attack-probe`, grade A, recorded 16:22–16:29 UTC)
+from the attestation pipeline's rehearsal, before the campaign
+record. No document claimed a per-target run count, and
+`latestGrade` returns the campaign run the documents cite. The
+probe records are now disclosed in DEPLOYMENT.md and registered
+as claim 32 in the ledger, so the on-chain record and the
+documents read identically.
+
+**Retained as dated history:** this log's own earlier "30
+passed" contracts entry is the pre-fix state at its date,
+superseded within the same document by the post-fix 33 — a
+dated record, not a current claim.
+
+**Enoch-standard application in the same pass:** the invariant
+("a stolen classical key must move 0 funds against a PQ-hardened
+contract") is now the headline of the README, the fest page copy
+(docs/PITCH.md) and the live web home page (guarantee plate under
+the masthead; deployment `dpl_F5tmvsezKdbpbxdRfnNHc9qF4qEZ`,
+verified served at https://qoregauntlet.vercel.app).

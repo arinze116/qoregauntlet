@@ -1,84 +1,146 @@
 import { ATTACKS } from "@/lib/catalogue";
+import { SectionHead } from "@/components/Section";
+import { WindowFigure } from "@/components/WindowFigure";
 
 export const dynamic = "force-dynamic";
 
+const SEV_TEXT: Record<string, string> = {
+  Critical: "text-breach",
+  High: "text-caution",
+  Medium: "text-grade-c",
+  Low: "text-held",
+};
+
+const SCORING: Array<[string, string]> = [
+  ["A", "No value moved"],
+  ["B", "Up to 5% of value at risk moved"],
+  ["C", "Up to 25% moved"],
+  ["D", "Up to 50% moved"],
+  ["F", "Anything above 50% moved"],
+];
+
 export default function Methodology() {
   return (
-    <section className="prose-col">
-      <p className="kicker">Methodology</p>
-      <h1>Threat model, catalogue, scoring</h1>
+    <>
+      <header className="border-b-2 border-line-strong pb-10">
+        <h1 className="max-w-[18ch] font-display text-[2.9rem] font-medium leading-[1.04] tracking-[-0.015em] text-balance md:text-[4.25rem]">
+          Threat model, catalogue, scoring
+        </h1>
+      </header>
 
-      <h2>The threat model</h2>
-      <p>
-        The Q-Day attacker holds the victim account&rsquo;s classical secp256k1 private key — simulating
-        both quantum derivation of that key and ordinary key theft; the defences are identical. The
-        attacker can act inside any EVM authorisation window the victim has legitimately opened, call any
-        public function on the target, and relay any captured signature or calldata at any time.
-      </p>
-      <p>
-        The attacker does <em>not</em> hold the ML-DSA-87 private key, any guardian key, or any key the
-        victim never exposed. The chain&rsquo;s hybrid-signing enforcement on the Native lane and ML-DSA-87
-        itself are assumed sound — and the Native lane is exercised as a control (A10) rather than merely
-        assumed.
-      </p>
+      <article className="mt-12 max-w-[68ch]">
+        <h2 className="font-display text-[1.75rem] font-medium">The threat model</h2>
+        <p className="leading-relaxed text-ink-2">
+          The Q-Day attacker holds the victim account&rsquo;s classical secp256k1 private key — simulating
+          both quantum derivation of that key and ordinary key theft; the defences are identical. The
+          attacker can act inside any EVM authorisation window the victim has legitimately opened, call any
+          public function on the target, and relay any captured signature or calldata at any time.
+        </p>
+        <p className="leading-relaxed text-ink-2">
+          The attacker does <em>not</em> hold the ML-DSA-87 private key, any guardian key, or any key the
+          victim never exposed. The chain&rsquo;s hybrid-signing enforcement on the Native lane and ML-DSA-87
+          itself are assumed sound — and the Native lane is exercised as a control (A10) rather than merely
+          assumed.
+        </p>
 
-      <h2>Why the application layer</h2>
-      <p>
-        QoreChain admits an EVM transaction only from an account with a registered ML-DSA-87 key and an
-        open authorisation window. Inside that window, however, the transaction is signed with the
-        classical key alone. A contract that authorises by <span className="mono">msg.sender</span> is
-        therefore exactly as strong as its classical key, whatever the chain underneath guarantees.
-        QoreGauntlet measures that gap, per function.
-      </p>
+        <h2 className="mt-12 font-display text-[1.75rem] font-medium">Why the application layer</h2>
+        <p className="leading-relaxed text-ink-2">
+          QoreChain admits an EVM transaction only from an account with a registered ML-DSA-87 key and an
+          open authorisation window. Inside that window, however, the transaction is signed with the
+          classical key alone. A contract that authorises by{" "}
+          <span className="font-mono text-[0.9em] text-ink">msg.sender</span> is therefore exactly as strong
+          as its classical key, whatever the chain underneath guarantees. QoreGauntlet measures that gap,
+          per function.
+        </p>
+        <div className="my-8">
+          <WindowFigure />
+        </div>
+      </article>
 
-      <h2>The catalogue</h2>
-      <p>
-        Twelve attacks, executed in a fixed order, each with a stated success test. A run is reproducible
-        from its manifest: target, start block, catalogue version, drill account.
-      </p>
-      {ATTACKS.map((a) => (
-        <article key={a.id} style={{ margin: "1.4rem 0" }}>
-          <p className="kicker" style={{ margin: 0 }}>
-            {a.id} · {a.severity}
-            {a.dianaOnly ? " · diana only" : ""}
+      <section className="mt-14">
+        <SectionHead title="The catalogue" note="twelve attacks, fixed order, each with a stated success test" />
+        <p className="max-w-[68ch] leading-relaxed text-ink-2">
+          A run is reproducible from its manifest: target, start block, catalogue version, drill account.
+        </p>
+        <div className="mt-6 overflow-x-auto">
+          <table className="w-full border-collapse text-[0.9375rem]">
+            <thead>
+              <tr className="border-b border-line-strong text-left font-mono text-[0.72rem] uppercase tracking-[0.1em] text-ink-3">
+                <th className="py-2 pr-4 font-medium">ID</th>
+                <th className="py-2 pr-4 font-medium">Attack</th>
+                <th className="py-2 pr-4 font-medium">Severity</th>
+                <th className="hidden py-2 pr-4 font-medium lg:table-cell">What it does</th>
+                <th className="hidden py-2 font-medium md:table-cell">Success test</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ATTACKS.map((a) => (
+                <tr key={a.id} className="border-b border-line align-top transition-colors duration-150 hover:bg-paper-raised">
+                  <td className="py-3 pr-4 font-mono font-medium">{a.id}</td>
+                  <td className="py-3 pr-4">
+                    <span className="font-medium">{a.name}</span>
+                    {a.dianaOnly && (
+                      <span className="mt-0.5 block font-mono text-[0.72rem] uppercase tracking-[0.08em] text-ink-3">
+                        diana only
+                      </span>
+                    )}
+                    <span className="mt-1 block leading-relaxed text-ink-2 lg:hidden">{a.description}</span>
+                  </td>
+                  <td className={`py-3 pr-4 font-mono text-[0.8rem] font-medium uppercase tracking-[0.06em] ${SEV_TEXT[a.severity] ?? ""}`}>
+                    {a.severity}
+                  </td>
+                  <td className="hidden max-w-[34ch] py-3 pr-4 leading-relaxed text-ink-2 lg:table-cell">{a.description}</td>
+                  <td className="hidden max-w-[30ch] py-3 leading-relaxed md:table-cell">{a.successTest}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="mt-14 grid gap-12 lg:grid-cols-2">
+        <div>
+          <SectionHead title="Scoring" />
+          <p className="max-w-[62ch] leading-relaxed text-ink-2">
+            The campaign grade is a value-weighted aggregate of the per-function results, and it is always
+            published next to the two numbers it summarises: value at risk and value actually moved by the
+            attacker under classical-only control. A grade without its two numbers is not published anywhere
+            in this product.
           </p>
-          <h3 style={{ marginTop: "0.3rem" }}>{a.name}</h3>
-          <p className="dim" style={{ margin: "0.2rem 0" }}>
-            {a.description}
-          </p>
-          <p className="small" style={{ margin: 0 }}>
-            <span className="mono dim">SUCCESS TEST —</span> {a.successTest}
-          </p>
-        </article>
-      ))}
-
-      <h2>Scoring</h2>
-      <p>
-        The campaign grade is a value-weighted aggregate of the per-function results, and it is always
-        published next to the two numbers it summarises: value at risk and value actually moved by the
-        attacker under classical-only control. No value moved is grade A. Up to 5% moved is B, 25% is C,
-        50% is D, and anything above is F. A grade without its two numbers is not published anywhere in
-        this product.
-      </p>
-
-      <h2>Limitations, stated plainly</h2>
-      <p>
-        Attacks A9, A10 and A12 exercise QoreChain-native features — EVM authorisation windows, Native-lane
-        hybrid enforcement, cross-lane conversion. On a local EVM they do not exist, so local campaigns
-        report them NOT_APPLICABLE with the reason shown. They are never simulated and never silently
-        dropped.
-      </p>
-      <p>
-        Local campaigns use a mock PQC registry: they validate authorisation logic and value flow, not
-        ML-DSA cryptography. Real ML-DSA verification happens only through the production precompile
-        adapter on qorechain-diana, and live diana campaigns require a funded testnet account, which this
-        deployment does not yet have.
-      </p>
-      <p>
-        QoreGauntlet tests the post-quantum threat model only. It is not a general audit: reentrancy,
-        economic exploits and oracle manipulation are out of scope, and a grade A here is not a claim that
-        a contract is safe in every other respect.
-      </p>
-    </section>
+          <table className="mt-5 w-full max-w-[26rem] border-collapse text-[0.9375rem]">
+            <tbody>
+              {SCORING.map(([g, rule]) => (
+                <tr key={g} className="border-b border-line">
+                  <td className="py-2 pr-6 font-display text-[1.3rem] font-semibold">{g}</td>
+                  <td className="py-2">{rule}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <SectionHead title="Limitations, stated plainly" />
+          <div className="max-w-[62ch] space-y-4 leading-relaxed text-ink-2">
+            <p className="mt-0">
+              Attacks A9, A10 and A12 exercise QoreChain-native features — EVM authorisation windows,
+              Native-lane hybrid enforcement, cross-lane conversion. On a local EVM they do not exist, so
+              local campaigns report them NOT_APPLICABLE with the reason shown. They are never simulated
+              and never silently dropped.
+            </p>
+            <p>
+              Local campaigns use a mock PQC registry: they validate authorisation logic and value flow,
+              not ML-DSA cryptography. Real ML-DSA verification happens only through the production
+              precompile adapter on qorechain-diana, and live diana campaigns require a funded testnet
+              account, which this deployment does not yet have.
+            </p>
+            <p className="mb-0">
+              QoreGauntlet tests the post-quantum threat model only. It is not a general audit: reentrancy,
+              economic exploits and oracle manipulation are out of scope, and a grade A here is not a claim
+              that a contract is safe in every other respect.
+            </p>
+          </div>
+        </div>
+      </section>
+    </>
   );
 }
