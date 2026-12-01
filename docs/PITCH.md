@@ -79,12 +79,15 @@ grade F). The registry was fixed, regression tests added, and the
 re-run grades it A. The full story, with the pre- and post-fix
 results, is in the repository's docs/VERIFICATION.md.
 
-**Measured results so far (local Anvil campaigns, labelled LOCAL —
-live diana campaigns follow deployment):** VulnerableVault — attacks
-A1, A2, A6, A8, A11 succeeded, **8 of 12 ETH moved, grade F**.
+**Measured results (live diana campaigns, 1 December 2026 —
+full record in docs/DEPLOYMENT.md):** VulnerableVault — attacks
+A1, A2, A6, A8, A11 succeeded, **0.8 of 1.2 QOR moved, grade F**.
 HardenedVault — every attack refused, **0 moved, grade A**.
 QoreGauntlet's own Verdict Registry and PQVault — **grade A, 0
-moved** after the self-attack fix.
+moved** after the self-attack fix. All four runs are recorded and
+attested on-chain in the Verdict Registry. (The same campaigns were
+first run locally on Anvil — VulnerableVault 8 of 12 ETH, grade F —
+and those local reports remain in the repository, labelled LOCAL.)
 
 ## How it's made
 
