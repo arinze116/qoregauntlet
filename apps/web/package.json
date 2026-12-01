@@ -1,0 +1,26 @@
+{
+  "name": "@qoregauntlet/web",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "QoreGauntlet web platform (Next.js). Scaffolded from create-qorechain-dapp's fullstack-web template and converted to Next.js \u2014 see README.md in this directory for the exact command and what changed.",
+  "scripts": {
+    "dev": "next dev -p 3020",
+    "build": "next build",
+    "start": "next start -p 3020"
+  },
+  "dependencies": {
+    "@qorechain/sdk": "^0.14.0",
+    "next": "^14.2.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "@qoregauntlet/shared": "0.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "typescript": "^5.7.0"
+  }
+}

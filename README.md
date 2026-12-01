@@ -71,10 +71,45 @@ demo/        Demo script and recorded run artefacts
 
 ## Status
 
-Build in progress. Verified platform facts, live-testnet probe results and any
-blockers are recorded in [docs/VERIFICATION.md](docs/VERIFICATION.md). The full
-specification is in [docs/SPEC.md](docs/SPEC.md) (also at the repo root as
-`SPEC.md`).
+**Built and verified locally** (1 December 2026) — full detail and evidence in
+[docs/VERIFICATION.md](docs/VERIFICATION.md):
+
+- **Contracts** — Fix Kit (`PQGuard`, `PQVault`), Vulnerable/Hardened reference
+  vaults, Verdict Registry: **forge test 30/30** (local, against MockPQC —
+  authorisation logic, not real ML-DSA verification).
+- **Scanner** (rules S1–S6): **vitest 19/19**.
+- **Attack engine** (catalogue A1–A12): **vitest 9/9** — real campaigns on a
+  local Anvil chain: VulnerableVault **grade F, 8 of 12 ETH moved** by the
+  classical-only attacker; HardenedVault **grade A, 0 moved**.
+- **API** (SPEC §8, JSON document store, campaign worker): **vitest 8/8**,
+  seeded with the engine's real reference-campaign output.
+- **Web platform** (SPEC §11, built to [design.md](design.md)): Next.js,
+  `next build` clean, all routes serving — including the campaign report fed
+  by the seeded real runs. Scaffolded with
+  `npx -y create-qorechain-dapp@0.14.0 web --template fullstack-web --network testnet --package-manager npm --yes`;
+  the template is a Vite SPA, so it was converted in place to Next.js with its
+  `@qorechain/sdk` wiring carried over (record in
+  [apps/web/README.md](apps/web/README.md)).
+
+Run it locally: API on port 4020 (`cd apps/api && npm run seed && npm start`),
+web on port 3020 (`cd apps/web && npm start`).
+
+**Still blocked, honestly:**
+
+- **Live diana deployment and campaigns** need a **funded qorechain-diana
+  testnet account** (faucet test QOR + a registered ML-DSA-87 key, tied to the
+  fest registration). No such account is available in this environment, so no
+  testnet deployment, attack or attestation has been performed or simulated;
+  local results are labelled LOCAL everywhere they appear.
+- **Pushing to GitHub** needs configured git credentials / an authenticated
+  flow on this machine (`gh` is not logged in and no credential helper is
+  configured); commits are made locally.
+- The two-stage **QCAI audit** (fest requirement for this category) has not
+  been run yet — it is a submission-stage step in [SPEC.md](SPEC.md) §13.
+
+The full specification is in [docs/SPEC.md](docs/SPEC.md) (also at the repo
+root as `SPEC.md`). How this project was built with AI is documented in
+[AI_USAGE.md](AI_USAGE.md).
 
 ## Licence
 

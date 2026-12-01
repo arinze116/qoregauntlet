@@ -219,3 +219,34 @@ validates authorisation logic and value flow, not ML-DSA cryptography.
   registration). No such account/keys are available in this environment, so
   these remain undone and are **not** simulated or fabricated. The local
   Anvil campaign is the labelled substitute for engine validation.
+
+## API + web platform (local, 1 December 2026)
+
+- **API** (`apps/api`): SPEC §8 routes on a JSON document store
+  (design.md §9 records the choice and its limits). Campaign worker
+  invokes the engine's real local runner. **Vitest 8/8** (endpoints,
+  validation, drill-key discard, honest diana-block failure for evm
+  targets). Seeded via `npm run seed` with the production worker:
+  VulnerableVault run `89259471-3742-4802-a7dd-be7a1482b6fa` completed,
+  grade F, moved 8000000000000000000 of 12000000000000000000 wei;
+  HardenedVault run `f1b96c1f-343e-4c83-9c6f-d79946af479d` completed,
+  grade A, moved 0 of 10000000000000000000 wei — identical figures to
+  the engine suite, as expected from the same runner.
+- **Web** (`apps/web`): scaffolded with the official command
+  `npx -y create-qorechain-dapp@0.14.0 web --template fullstack-web
+  --network testnet --package-manager npm --yes` (ran successfully).
+  The template is a Vite + React SPA, not Next.js, so it was converted
+  in place to Next.js 14; the scaffold's @qorechain/sdk client wiring
+  was carried into `src/lib/qorechain.ts` and the `/api/chain` route
+  (full record in `apps/web/README.md`). `next build` clean — 9 routes.
+  Served (production build, port 3020) with the API on 4020 and every
+  route checked: `/`, `/targets/new`, `/targets/<id>`, `/runs/<id>`
+  (both seeded reports), `/leaderboard`, `/fix-kit`, `/methodology`,
+  `/api/chain` all returned 200; the VulnerableVault report page shows
+  8 ETH moved of 12 ETH at risk with the LOCAL ANVIL label and the
+  SHA-256 report-hash manifest; `/api/chain` returned
+  `{"chainId":"qorechain-diana","height":"11094627"}` from a live SDK
+  read. A fresh campaign created through the API (the web button's
+  exact call) completed as run `5e458e8a-a617-492f-ac4b-3ff2e812a56c`,
+  grade F, report hash
+  `beb0fe2c62dca1ad9da93c73af0e151311adf60173485ad15bdb5032ed19e2b7`.
