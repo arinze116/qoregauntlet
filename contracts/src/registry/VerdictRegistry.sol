@@ -4,13 +4,23 @@ pragma solidity ^0.8.28;
 import {PQGuard} from "../fixkit/PQGuard.sol";
 
 /// @notice VerdictRegistry (SPEC §5.5) — on-chain record of QoreGauntlet
-///         campaign runs. Built with the Fix Kit itself: recording is gated
-///         to the operator account, and a run only becomes ATTESTED when the
-///         operator's registered PQ key has signed an attestation digest
-///         binding chain ID, this registry, run ID, target and report hash,
-///         verified in-contract through PQGuard (pqcKeyStatus + pqcVerify).
+///         campaign runs. Built with the Fix Kit itself: recording requires
+///         BOTH the operator account AND the operator's PQ signature over
+///         the full record payload, and a run only becomes ATTESTED when
+///         the operator's registered PQ key has signed an attestation
+///         digest binding chain ID, this registry, run ID, target and
+///         report hash — both verified in-contract through PQGuard
+///         (pqcKeyStatus + pqcVerify).
+/// @dev    Hardening history: the first version gated recordRun to the
+///         operator's classical key alone. QoreGauntlet's own self-attack
+///         (SPEC §9.7, docs/VERIFICATION.md) demonstrated the breach —
+///         attack A1 recorded a forged run and A8 recorded one through a
+///         clone with a dead PQC address — so recordRun was PQ-gated like
+///         everything else this product ships. A stolen classical key now
+///         grants nothing here either.
 contract VerdictRegistry is PQGuard {
     bytes32 public constant OP_ATTEST = keccak256("ATTEST_RUN");
+    bytes32 public constant OP_RECORD_RUN = keccak256("RECORD_RUN");
 
     /// @notice Grade codes: 0 = none recorded, 1 = A, 2 = B, 3 = C, 4 = D, 5 = F.
     struct Run {
@@ -44,7 +54,11 @@ contract VerdictRegistry is PQGuard {
         operator = operator_;
     }
 
-    /// @notice Record a run. Callable only by the operator account.
+    /// @notice Record a run. Caller must be the operator account AND the
+    ///         call must carry the operator's PQ signature over the full
+    ///         record payload (target, run ID, report hash, grade, values,
+    ///         catalogue version hash), bound by PQGuard to chain, registry,
+    ///         nonce and deadline. Either check alone is insufficient.
     /// @param reportHash SHA-256 of the canonical JSON report.
     function recordRun(
         address target,
@@ -53,11 +67,19 @@ contract VerdictRegistry is PQGuard {
         uint8 grade,
         uint256 valueAtRisk,
         uint256 valueMoved,
-        string calldata catalogueVersion
+        string calldata catalogueVersion,
+        uint256 deadline,
+        bytes calldata signature
     ) external {
         if (msg.sender != operator) revert NotOperator();
         if (grade < 1 || grade > 5) revert InvalidGrade();
         if (_runs[runId].recordedAt != 0) revert RunAlreadyRecorded();
+        _pqcAuthorize(
+            OP_RECORD_RUN,
+            abi.encode(target, runId, reportHash, grade, valueAtRisk, valueMoved, keccak256(bytes(catalogueVersion))),
+            deadline,
+            signature
+        );
         _runs[runId] = Run({
             target: target,
             reportHash: reportHash,

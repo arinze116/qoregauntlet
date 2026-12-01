@@ -15,7 +15,12 @@ import type { RunReport } from "@qoregauntlet/shared";
  * (SPEC §9.3) — there is nowhere in this schema to put one.
  */
 
-export type TargetKind = "reference-vulnerable" | "reference-hardened" | "evm";
+export type TargetKind =
+  | "reference-vulnerable"
+  | "reference-hardened"
+  | "self-registry"
+  | "self-pqvault"
+  | "evm";
 
 export interface Target {
   id: string;

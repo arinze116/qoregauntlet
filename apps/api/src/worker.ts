@@ -46,8 +46,24 @@ async function waitForAnvil(rpcUrl: string): Promise<void> {
 
 let portCounter = 0;
 
+/** Target kind -> engine target + scanner source files (repo-relative). */
+const LOCAL_CAMPAIGNS = {
+  "reference-vulnerable": { targetKind: "vulnerable", sources: ["contracts/src/targets/VulnerableVault.sol"] },
+  "reference-hardened": { targetKind: "hardened", sources: ["contracts/src/targets/HardenedVault.sol"] },
+  // Self-attack targets (SPEC §9.7): QoreGauntlet's own contracts.
+  "self-registry": {
+    targetKind: "registry",
+    sources: ["contracts/src/registry/VerdictRegistry.sol", "contracts/src/fixkit/PQGuard.sol"],
+  },
+  "self-pqvault": {
+    targetKind: "pqvault",
+    sources: ["contracts/src/fixkit/PQVault.sol", "contracts/src/fixkit/PQGuard.sol"],
+  },
+} as const;
+
 export const defaultLocalRunner: CampaignRunner = async (target) => {
-  const kind = target.kind === "reference-vulnerable" ? "vulnerable" : "hardened";
+  const campaign = LOCAL_CAMPAIGNS[target.kind as keyof typeof LOCAL_CAMPAIGNS];
+  if (!campaign) throw new Error(`no local campaign for target kind ${target.kind}`);
   const port = 18600 + (portCounter++ % 200) + Math.floor(Math.random() * 50);
   const rpcUrl = `http://127.0.0.1:${port}`;
   const anvilBin = join(homedir(), ".foundry", "bin", "anvil");
@@ -55,12 +71,13 @@ export const defaultLocalRunner: CampaignRunner = async (target) => {
   try {
     anvil = spawn(anvilBin, ["--port", String(port), "--silent"], { stdio: "ignore" });
     await waitForAnvil(rpcUrl);
-    const sourceFile = kind === "vulnerable" ? "VulnerableVault.sol" : "HardenedVault.sol";
-    const source = readFileSync(join(repoRoot, "contracts", "src", "targets", sourceFile), "utf8");
+    const source = campaign.sources
+      .map((rel) => readFileSync(join(repoRoot, rel), "utf8"))
+      .join("\n");
     return await runLocalCampaign({
       rpcUrl,
       artifactsDir: join(repoRoot, "contracts", "out"),
-      targetKind: kind,
+      targetKind: campaign.targetKind,
       source,
     });
   } finally {

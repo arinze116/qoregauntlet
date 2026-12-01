@@ -4,6 +4,7 @@ import { CampaignWorker, repoRoot } from "./worker.js";
 
 /**
  * Seed (design.md §9, SPEC §11): register the two reference targets and
+ * QoreGauntlet's own two contracts (self-attack, SPEC §9.7) and
  * run REAL local campaigns against them through the production worker —
  * the reports the web platform serves are the engine's actual output
  * against a local Anvil chain, labelled LOCAL_ANVIL everywhere.
@@ -15,8 +16,12 @@ async function main(): Promise<void> {
   const worker = new CampaignWorker(store);
 
   const refs = [
-    { kind: "reference-vulnerable" as const, name: "VulnerableVault (reference target)" },
-    { kind: "reference-hardened" as const, name: "HardenedVault (reference target)" },
+    { kind: "reference-vulnerable" as const, name: "VulnerableVault (reference target)", categoryUse: "reference" as const },
+    { kind: "reference-hardened" as const, name: "HardenedVault (reference target)", categoryUse: "reference" as const },
+    // Self-attack targets (SPEC §9.7): QoreGauntlet's own contracts,
+    // attacked with the same catalogue as any other target.
+    { kind: "self-registry" as const, name: "VerdictRegistry (QoreGauntlet's own contract)", categoryUse: "own project" as const },
+    { kind: "self-pqvault" as const, name: "PQVault — Fix Kit (QoreGauntlet's own contract)", categoryUse: "own project" as const },
   ];
   for (const ref of refs) {
     let target = store.findTargetByKind(ref.kind);
@@ -25,7 +30,7 @@ async function main(): Promise<void> {
         name: ref.name,
         kind: ref.kind,
         controlProofSig: "reference (pre-authorised: QoreGauntlet's own contract)",
-        categoryUse: "reference",
+        categoryUse: ref.categoryUse,
         leaderboardOptIn: true,
       });
       console.log(`seed: created target ${target.name} (${target.id})`);

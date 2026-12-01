@@ -220,6 +220,109 @@ validates authorisation logic and value flow, not ML-DSA cryptography.
   these remain undone and are **not** simulated or fabricated. The local
   Anvil campaign is the labelled substitute for engine validation.
 
+## Self-attack — QoreGauntlet vs its own contracts (SPEC §9.7, local, 1 December 2026)
+
+The engine runner was extended with two new target kinds — `registry`
+(VerdictRegistry) and `pqvault` (PQVault attacked directly, not through
+the HardenedVault wrapper) — and both contracts were registered as
+targets and campaigned through the API pipeline exactly like the
+reference targets. The runner reads recordRun's authorisation shape
+from the deployed ABI, so the same code exercised the registry before
+and after the fix. All results LOCAL (Anvil, chain 31337, MockPQC).
+
+### First run — a real breach in our own registry
+
+- **VerdictRegistry (original build): grade F.** The scanner classified
+  `recordRun` ROLE_CLASSICAL, and the campaign proved what that meant:
+  - **A1 SUCCEEDED** — the operator's classical key alone recorded a
+    forged grade-A run for a target that was never attacked.
+  - **A8 SUCCEEDED** — a registry clone wired to a dead PQC address
+    (every verification call returns empty data) still recorded a run:
+    the classical-only gate proceeded with no PQ verification existing
+    at all.
+  - A6 (attestation replay across runs) and A7 (stale key) were REFUSED
+    — the `attest` path was already sound. Both controls succeeded; the
+    recordRun control succeeded *with the classical key alone*, which
+    was itself the finding.
+  - Value moved 0 of 0 wei — the registry custodies no funds; the
+    breached asset is the integrity of the verdict record. For
+    self-attack targets the grading therefore caps at F on any
+    successful attack rather than averaging a breach away (engine tail,
+    `localCampaign.ts`).
+- **PQVault (original build): grade A, clean.** Control withdrawal
+  succeeded once; A1, A2, A6, A7, A8, A11 all REFUSED; 0 of 10 ETH
+  moved. No change was needed or made.
+
+### The fix
+
+`VerdictRegistry.recordRun` now requires, in addition to the operator
+account check, the operator's PQ signature over the full record
+payload — `abi.encode(target, runId, reportHash, grade, valueAtRisk,
+valueMoved, keccak256(bytes(catalogueVersion)))` under a new
+`OP_RECORD_RUN` op class, bound by PQGuard to chain, registry, nonce
+and deadline. Regression tests added to the Foundry suite:
+`test_RecordRunRejectsClassicalOnlyForgery` (the A1 attack),
+`test_RecordRunSignatureCannotBeReplayed`,
+`test_RecordRunFailsClosedWithDeadPQC` (the A8 attack).
+**forge test after the fix: 33 passed, 0 failed** (registry suite
+6 → 9; all other suites unchanged).
+
+### Final state — re-run through the API pipeline
+
+- Engine suite: **18 passed, 0 failed** (9 reference-campaign + 9 new
+  self-campaign tests in `packages/engine/test/selfCampaign.test.ts`).
+  Post-fix, the scanner classifies both `recordRun` and `attest`
+  PQ_GATED; A1, A6, A7, A8 all REFUSED for the registry; PQVault
+  unchanged and clean.
+- API seed runs (production worker, stored reports):
+  - VerdictRegistry run `51f188ba-2732-49d5-b80e-c932ae0c8497` —
+    completed, **grade A**, moved 0 of 0 wei, report SHA-256
+    `b32f0702c1c7dedd537857dbeae1e9cf5862d312920fe94cc0fac15dc0d38e15`.
+  - PQVault run `8f47c822-1b66-4bbe-8bbd-eeab13c89df8` — completed,
+    **grade A**, moved 0 of 10 ETH at risk, report SHA-256
+    `e85673f414ae6ca14ab709e9f0a4e73bbff973d77eefe4a8ec3abb130ebce503`.
+- API suite unchanged: **vitest 8 passed, 0 failed**.
+- These are LOCAL reports. The SPEC §9.7 requirement of *attested*
+  grade-A reports in the on-chain registry remains diana-blocked like
+  every other live step (funded testnet account); nothing here is an
+  on-chain attestation and none is claimed.
+
+## QCAI two-stage audit (SPEC §10 / §13 step 9) — access investigated, runs PENDING
+
+Investigated 1 December 2026 from the fest Builder FAQ
+(build.qorechain.io/faq, "QCAI audit (Post-Quantum dApp track)") and
+the official docs page "Contract Auditor"
+(docs.qorechain.io/dashboard/contract-auditor/):
+
+- The tool is the **QCAI Contract Auditor** ("AI Audit" in the
+  dashboard sidebar, Build section), at
+  **dashboard.qorechain.io/audit**. It reviews pasted contract source
+  and returns a score, risk level and findings; **Export PDF** saves
+  the report.
+- **Sign-in is required to run an audit** (docs, "How to access":
+  "Account: sign-in is required to run an audit"). Only the public
+  report list (`/audits`) and public reports (`/audits/<id>`) open
+  without an account. There is no account-free way to run Stage 1, so
+  the runs cannot be performed from this environment without the
+  user's own dashboard sign-in — they are **pending, not simulated**,
+  and no substitute "audit" has been passed off as QCAI.
+- Cost rule: the first audit each UTC day is free; further testnet
+  audits cost test QOR.
+- FAQ rules that will govern the runs: use an **EVM/Solidity audit
+  setting** (e.g. "Ethereum (EVM/Solidity)") — the "QoreChain
+  (CosmWasm + PQC)" setting is for CosmWasm and reports a "mismatch"
+  on Solidity; quantum readiness shows "Not scored" on EVM settings,
+  which is expected and does not count against the project; Stage 2 is
+  a second run in the **same setting** after every Stage 1 finding has
+  been fixed, regression-tested, or documented as a false positive;
+  both dated PDF reports go in `docs/audit/`, the finding-by-finding
+  mapping in `docs/AUDIT.md`, with a pointing line in the README and
+  the project page's "How it's made".
+- The exact click-by-click steps, the source files to paste, and the
+  PQC design explanation the FAQ asks EVM projects to include in
+  `docs/AUDIT.md` are written up in `docs/AUDIT.md` (status: PENDING —
+  awaiting the user's dashboard sign-in).
+
 ## API + web platform (local, 1 December 2026)
 
 - **API** (`apps/api`): SPEC §8 routes on a JSON document store

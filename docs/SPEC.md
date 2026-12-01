@@ -276,8 +276,12 @@ Engine rules:
 Solidity contract on `qorechain-diana`:
 
 - `recordRun(target, runId, reportHash, grade, valueAtRisk, valueMoved,
-  catalogueVersion)` — callable only by the QoreGauntlet operator account;
-  `reportHash` is the SHA-256 of the canonical JSON report.
+  catalogueVersion, deadline, signature)` — caller must be the
+  QoreGauntlet operator account AND carry the operator's PQ signature
+  over the full record payload; `reportHash` is the SHA-256 of the
+  canonical JSON report. (Hardened during the §9.7 self-attack: the
+  original operator-only gate let a stolen classical key record forged
+  runs — see docs/VERIFICATION.md.)
 - `attest(runId)` — the run's attestation is an ML-DSA-87 signature by the
   operator's registered PQ key over a digest binding chain ID, registry address,
   run ID, target and report hash, verified in-contract via `pqcVerify` /

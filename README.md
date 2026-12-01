@@ -75,12 +75,22 @@ demo/        Demo script and recorded run artefacts
 [docs/VERIFICATION.md](docs/VERIFICATION.md):
 
 - **Contracts** — Fix Kit (`PQGuard`, `PQVault`), Vulnerable/Hardened reference
-  vaults, Verdict Registry: **forge test 30/30** (local, against MockPQC —
+  vaults, Verdict Registry: **forge test 33/33** (local, against MockPQC —
   authorisation logic, not real ML-DSA verification).
 - **Scanner** (rules S1–S6): **vitest 19/19**.
-- **Attack engine** (catalogue A1–A12): **vitest 9/9** — real campaigns on a
+- **Attack engine** (catalogue A1–A12): **vitest 18/18** — real campaigns on a
   local Anvil chain: VulnerableVault **grade F, 8 of 12 ETH moved** by the
   classical-only attacker; HardenedVault **grade A, 0 moved**.
+- **Self-attack** (SPEC §9.7) — QoreGauntlet's own scanner and engine run
+  against its own contracts through the API pipeline. The first run caught a
+  real hole in the Verdict Registry (recording was gated to the operator's
+  classical key alone: a forged record and a dead-PQC-clone record both
+  succeeded — **grade F**). `recordRun` was PQ-gated in response, with
+  regression tests; the re-run and PQVault both grade **A, 0 moved**
+  (Verdict Registry run `51f188ba-2732-49d5-b80e-c932ae0c8497`, report
+  SHA-256 `b32f0702…`; PQVault run `8f47c822-1b66-4bbe-8bbd-eeab13c89df8`,
+  report SHA-256 `e85673f4…`). Full pre- and post-fix record in
+  [docs/VERIFICATION.md](docs/VERIFICATION.md).
 - **API** (SPEC §8, JSON document store, campaign worker): **vitest 8/8**,
   seeded with the engine's real reference-campaign output.
 - **Web platform** (SPEC §11, built to [design.md](design.md)): Next.js,
@@ -105,7 +115,22 @@ web on port 3020 (`cd apps/web && npm start`).
   flow on this machine (`gh` is not logged in and no credential helper is
   configured); commits are made locally.
 - The two-stage **QCAI audit** (fest requirement for this category) has not
-  been run yet — it is a submission-stage step in [SPEC.md](SPEC.md) §13.
+  been run: running it requires signing in to the QoreChain Dashboard, so
+  it is pending the owner's sign-in — see the audit note below.
+
+**QCAI audit:** see [docs/AUDIT.md](docs/AUDIT.md) — status **PENDING**
+(running an audit at dashboard.qorechain.io/audit requires the owner's
+dashboard sign-in; the exact steps and the finding-response mapping are
+prepared there, and the dated PDF reports will be filed in `docs/audit/`).
+
+## Testnet addresses
+
+> **PLACEHOLDER — to be filled after the diana deployment.** No
+> QoreGauntlet contract is deployed to qorechain-diana yet, so there are
+> no addresses to list. On deployment this section will carry the
+> Verdict Registry, both reference targets, the operator account and
+> the drill account, matching the fest project page (draft copy in
+> [docs/PITCH.md](docs/PITCH.md)).
 
 The full specification is in [docs/SPEC.md](docs/SPEC.md) (also at the repo
 root as `SPEC.md`). How this project was built with AI is documented in
