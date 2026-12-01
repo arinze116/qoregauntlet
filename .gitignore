@@ -1,0 +1,30 @@
+node_modules/
+dist/
+out/
+cache/
+broadcast/
+coverage/
+
+# Secrets — never commit keys, env files or seed material
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*.keystore
+keystore/
+keys/
+secrets/
+*mnemonic*
+*seed-phrase*
+.qoregauntlet/
+
+# Local tooling state
+.DS_Store
+*.log
+
+# Foundry build outputs
+contracts/out/
+contracts/cache/
+apps/api/data/

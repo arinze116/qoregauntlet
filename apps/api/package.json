@@ -1,0 +1,1 @@
+{"dependencies":{"@qoregauntlet/engine":"0.1.0","@qoregauntlet/scanner":"0.1.0","@qoregauntlet/shared":"0.1.0"},"license":"MIT","main":"dist/index.js","name":"@qoregauntlet/api","private":true,"scripts":{"build":"tsc -b .","seed":"node dist/seed.js","start":"node dist/index.js","test":"vitest run"},"type":"module","version":"0.1.0"}

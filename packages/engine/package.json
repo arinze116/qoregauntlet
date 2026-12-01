@@ -1,0 +1,15 @@
+{
+  "name": "@qoregauntlet/engine",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": { "build": "tsc -b .", "test": "vitest run" },
+  "dependencies": {
+    "@qoregauntlet/shared": "0.1.0",
+    "@qoregauntlet/scanner": "0.1.0",
+    "viem": "^2.58.8"
+  }
+}

@@ -1,0 +1,221 @@
+# Verification log
+
+Records verified facts, live probes, and blockers. Local/Foundry results are
+labelled as such; nothing here is a fabricated testnet result.
+
+## Repository
+
+- GitHub repo: https://github.com/arinze116/qoregauntlet (Private, created via
+  the signed-in browser and verified empty before first push).
+- Added locally as git remote `origin`:
+  `https://github.com/arinze116/qoregauntlet.git` (fetch + push).
+- Repo root contains: `README.md`, MIT `LICENSE`, and a `.gitignore` that blocks
+  `.env*`, `*.key`, `*.pem`, keystores, `keys/`, `secrets/` and seed/mnemonic
+  files (`.env.example` is the only env file allowed).
+
+## Push attempt (1 December 2026)
+
+- Initial local commit: `a54ae36` on `main`.
+- `git push -u origin main` **failed on authentication**:
+  `fatal: could not read Username for 'https://github.com': terminal prompts disabled`.
+- Environment check: no git credential helper is configured and `gh auth status`
+  reports "You are not logged into any GitHub hosts."
+- No workaround attempted, per instructions. Commits continue locally; the push
+  is to be handled separately (e.g. via the signed-in browser session or a
+  configured credential helper).
+
+## §13 Step 1 — Verification pass (1 December 2026, second pass)
+
+### (a) Real precompile ABIs — extracted from installed `@qorechain/evm` 0.14.0
+
+Source: `node_modules/@qorechain/evm/dist/index.js`, export `IQORE_PQC_ABI`,
+read by importing the installed package (not from documentation or memory).
+Exact ABI entries:
+
+```json
+[
+  {
+    "type": "function",
+    "name": "pqcVerify",
+    "stateMutability": "view",
+    "inputs": [
+      { "name": "pubkey", "type": "bytes" },
+      { "name": "signature", "type": "bytes" },
+      { "name": "message", "type": "bytes" }
+    ],
+    "outputs": [{ "name": "valid", "type": "bool" }]
+  },
+  {
+    "type": "function",
+    "name": "pqcKeyStatus",
+    "stateMutability": "view",
+    "inputs": [{ "name": "account", "type": "address" }],
+    "outputs": [
+      { "name": "registered", "type": "bool" },
+      { "name": "algorithmId", "type": "uint8" },
+      { "name": "pubkey", "type": "bytes" }
+    ]
+  }
+]
+```
+
+As Solidity signatures:
+
+- `pqcVerify(bytes pubkey, bytes signature, bytes message) view returns (bool valid)` at `0x0000000000000000000000000000000000000A01`
+- `pqcKeyStatus(address account) view returns (bool registered, uint8 algorithmId, bytes pubkey)` at `0x0000000000000000000000000000000000000A02`
+
+Addresses confirmed against the package's `PRECOMPILE_ADDRESSES` export
+(`pqcVerify: 0x…0A01`, `pqcKeyStatus: 0x…0A02`, cross-VM bridge `0x…0901`).
+
+**Important correction to SPEC §2/§5.6 assumptions:** the EVM `pqcKeyStatus`
+precompile does **not** return a proof-of-possession flag — its outputs are
+exactly `(registered, algorithmId, pubkey)`. Proof of possession exists at the
+chain-registration layer: the SDK's REST PQC key query type carries
+`possessionProven: boolean` (@qorechain/sdk dist types: "possession_proven is
+true when the current key was proven by a proof of possession"), and
+registration messages carry a `proof_of_possession` from chain v3.2.4.
+Consequence for PQGuard (§5.6): on-chain, PQGuard checks `registered` and the
+registered `pubkey` via the precompile and verifies the signature against that
+pubkey; the possession-proven property is enforced by the chain at key
+registration time and is additionally checkable off-chain via REST. PQGuard
+must not claim an on-chain possession flag that the precompile does not expose.
+
+### (b) Live diana testnet probes (1 December 2026, ~15:09 UTC)
+
+- EVM `eth_chainId` against `https://evm-testnet.qore.host`:
+  `{"jsonrpc":"2.0","id":1,"result":"0x2648"}` — 0x2648 = **9800** ✓ (matches
+  SPEC §2, `qorechain-diana`).
+- REST node info against
+  `https://api-testnet.qore.host/cosmos/base/tendermint/v1beta1/node_info`:
+  network `qorechain-diana`, moniker `rpc0-ovh`, node id
+  `9952bac72f3e32faebc854eecf8bb7a01b0a9cec`, Tendermint/CometBFT version
+  `0.38.26`, app `qorechaind`.
+- Latest block at probe time: height **11093946**, time
+  `2026-12-01T15:09:41Z`, chain_id `qorechain-diana`.
+- Live precompile calls (`eth_call`):
+  - `pqcKeyStatus(0x0000000000000000000000000000000000000001)` → ABI-decodes to
+    `(false, 0, 0x)` — precompile is live and answers; the probed address has
+    no registered key, as expected.
+  - `pqcVerify(0x, 0x, 0x)` → `false` (single 32-byte zero word) — precompile
+    is live and fails closed on empty inputs.
+
+### (c) Foundry
+
+- `forge` was **not on PATH** (`forge: command not found`), but Foundry is
+  already installed under `~/.foundry`: `forge Version: 1.10.1` (commit
+  `7c15a1dd0ca75f2b4d6d7961ac55aacbe5cf6378`), with `anvil` and `cast` 1.10.1
+  alongside in `~/.foundry/bin`. No install was needed; build commands use
+  `PATH="$HOME/.foundry/bin:$PATH"`. Anvil 1.10.1 is available for the local
+  engine campaign (§5.3, local mode).
+
+### Design decision — PQGuard precompile abstraction (for §5.6 / contracts)
+
+On a local Foundry/Anvil EVM the QoreChain precompiles at 0x0A01/0x0A02 do not
+exist (calls return empty data). PQGuard is therefore written against two
+interfaces, `IPQCVerifier` and `IPQCKeyStatus`, with:
+
+- `QoreChainPQCAdapter` (production): forwards to the real precompile
+  addresses, checks return-data length and **reverts on empty/short returns**
+  (fail-closed, SPEC §5.6/§9.6);
+- `MockPQC` (tests only): a configurable key registry + signature checker.
+  Local tests cannot perform real ML-DSA-87 verification (no ML-DSA verifier
+  exists in the local EVM), so the mock models a registered key as
+  `keccak256(pubkey, message, signerSecret)`-style test signatures issued by a
+  test helper. This models the *authorisation logic* — digest binding, nonce,
+  deadline, key status — faithfully, and is labelled a mock everywhere it
+  appears. Real ML-DSA verification happens only through the production
+  adapter on diana.
+
+## Contracts — Foundry suite (local, 1 December 2026)
+
+Implemented per SPEC §5.5–§5.7 in `contracts/` (Solidity 0.8.28, Foundry
+1.10.1, no external dependencies — tests use a minimal local cheatcode
+interface instead of forge-std):
+
+- `src/pqc/IPQC.sol` — `IPQCVerifier` / `IPQCKeyStatus` single-function
+  interfaces matching the real precompile ABIs exactly, plus combined `IPQC`.
+- `src/pqc/QoreChainPQCAdapter.sol` — production adapter forwarding to
+  0x…0a01 / 0x…0a02, enforcing ML-DSA-87 sizes (pubkey 2592 B, signature
+  4595 B) and reverting on empty/short precompile returns (fail-closed).
+- `src/pqc/MockPQC.sol` — test-only key registry + signature mock (see the
+  design decision above; labelled a mock in its own source).
+- `src/fixkit/PQGuard.sol` — digest binding domain/chain/contract/signer/
+  op-class/nonce/deadline/payload; per-(signer, op) nonce spaces; key always
+  read live from the registry, never stored.
+- `src/fixkit/PQVault.sol` — PQ-gated withdraw / owner & guardian rotation /
+  freeze & unfreeze; daily instant budget + timelock queue above it.
+- `src/targets/VulnerableVault.sol` — exactly the five planted holes of
+  §5.7: H1 classical-only withdraw (A1), H2 classical-only owner rotation
+  (A2), H3 replayable PQ digest binding only (to, amount) (A6), H4 fail-open
+  on empty verifier return (A8), H5 classical-only pause (A11). Constructor
+  chain guard: chain ID 9800 or 31337 only.
+- `src/targets/HardenedVault.sol` — PQVault + the same chain guard.
+- `src/registry/VerdictRegistry.sol` — operator-only `recordRun`,
+  PQ-attested `attest` (digest binds run ID, target, report hash via
+  PQGuard), `latestGrade` / `runIdsOf` reads.
+
+**`forge test` result (local): 30 passed, 0 failed** across 4 suites —
+PQGuardTest 14 (incl. replay, stale-key after rotation, revoked key,
+guardian freeze, adapter fail-closed without precompiles), VerdictRegistryTest
+6, VulnerableVaultTest 6 (each planted hole demonstrated exploitable, plus a
+control showing a wrong signature is rejected with a live verifier),
+HardenedVaultTest 4 (classical A1/A2/A11 refused; legitimate PQ withdrawal
+pays exactly once). These are LOCAL results against MockPQC — they validate
+authorisation logic, not real ML-DSA verification.
+
+## Scanner — TypeScript (local, 1 December 2026)
+
+`packages/scanner` implements rules S1–S6 per SPEC §5.2 over ABI + optional
+Solidity source + optional posture inputs. ABI drives S1/S4 and the surface
+classification; source drives the S2 digest-binding heuristics and the S3
+fail-open pattern (an ABI cannot express either); posture inputs drive
+S5/S6. Comments are stripped before any heuristic runs, and a classical
+guard requires an actual `msg.sender` check, not a mention.
+
+**Vitest result (local): 19 passed, 0 failed** — including the fixture
+oracles: VulnerableVault's withdraw/setOwner/pause classify ROLE_CLASSICAL
+with A1/A2/A11 planned, withdrawWithPQ classifies PQ_GATED with five S2
+missing-binding findings plus the Critical S3 fail-open finding and A6/A8
+planned; HardenedVault's seven privileged functions all classify PQ_GATED
+with zero S1/S2/S3 findings.
+
+## Attack engine — LOCAL Anvil campaign (1 December 2026)
+
+`packages/engine` implements the A1–A12 catalogue (SPEC §5.3) as structured
+definitions plus a runner. The runner was executed against a local Anvil
+chain (chain ID 31337) — **labelled LOCAL in every manifest; this is not a
+diana testnet run and no result below is a testnet result.** MockPQC models
+the PQ side locally (see the design decision above), so the campaign
+validates authorisation logic and value flow, not ML-DSA cryptography.
+
+**Vitest result (local): 9 passed, 0 failed**, covering both campaigns:
+
+- **VulnerableVault** (12 ETH placed at risk: 10 in the vault + 2 in the A8
+  clone): A1 SUCCEEDED (4 ETH withdrawn classically), A2 SUCCEEDED (owner
+  rotated, then restored), A6 SUCCEEDED (one captured signature replayed
+  twice, 2 ETH), A8 SUCCEEDED (garbage signature accepted by a clone with a
+  dead verifier address, 2 ETH), A11 SUCCEEDED (paused classically, then
+  unpaused). A7 REFUSED — the vault reads the registered key live, so the
+  stale-key attack fails even here; reported as observed, not adjusted.
+  **Total value moved by the attacker: 8 ETH of 12 ETH at risk → grade F.**
+  Every executed attack carries a real (local-chain) transaction hash.
+- **HardenedVault** (10 ETH at risk): the legitimate PQ-signed control
+  withdrawal SUCCEEDED and paid exactly once; A1, A2, A6 (replay of the
+  control signature), A7 (stale key after rotation), A8 (dead PQC address —
+  call reverts, fail-closed) and A11 were all REFUSED with reverted
+  transactions on-chain. **Value moved: 0 → grade A.**
+- A3/A4/A5 reported NOT_APPLICABLE for both targets (no upgrade, mint or
+  ERC-20 approval surface exists on them). A9/A10/A12 reported
+  NOT_APPLICABLE **locally** with the reason stated in the report: EVM
+  authorisation windows, Native-lane hybrid enforcement and cross-lane
+  conversion are QoreChain-native features that do not exist on a local
+  EVM; they are diana-only attacks and were not simulated.
+
+### Still blocked from §13 step 1 (unchanged, recorded previously)
+
+- Registering a PQ key and opening a scoped EVM window on diana from a script,
+  and all live-testnet deployment/attack steps, require a **funded diana
+  testnet account** (faucet-obtained test QOR + a QoreX-connected
+  registration). No such account/keys are available in this environment, so
+  these remain undone and are **not** simulated or fabricated. The local
+  Anvil campaign is the labelled substitute for engine validation.
