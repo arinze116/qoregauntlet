@@ -8,7 +8,7 @@ import { UnavailablePanel } from "./UnavailablePanel";
 type Kind = "reference-vulnerable" | "reference-hardened" | "evm";
 
 const inputCls =
-  "min-h-11 w-full rounded-[7px] border border-line-strong bg-paper-raised px-3 py-2.5 font-mono text-sm text-ink placeholder:text-ink-3 aria-invalid:border-breach";
+  "min-h-11 w-full rounded-lg border border-line-strong bg-paper-raised px-3 py-2.5 text-base text-ink placeholder:text-ink-3 aria-invalid:border-breach sm:text-sm";
 const labelCls = "mb-2 block text-[0.9rem] font-medium text-ink";
 const fieldErrorCls = "mt-2 text-[0.875rem] font-medium text-breach";
 
@@ -123,17 +123,14 @@ export function TargetForm() {
             return (
               <label
                 key={c.kind}
-                className={`flex cursor-pointer items-center gap-3 rounded-[7px] border p-3 transition-colors ${
-                  selected
-                    ? "border-held bg-wash-held"
-                    : "border-line hover:border-line-strong"
-                }`}
+                className="field-choice"
+                data-selected={selected || undefined}
               >
                 <input
                   type="radio"
                   name="kind"
                   value={c.kind}
-                  className="size-4 shrink-0 accent-held"
+                  className="size-4 shrink-0 accent-action"
                   checked={selected}
                   onChange={() => setKind(c.kind)}
                 />
@@ -141,7 +138,7 @@ export function TargetForm() {
                   <span className="block text-sm font-semibold">{c.title}</span>
                   <span className="mt-0.5 block text-xs text-ink-2">{c.sub}</span>
                 </span>
-                <Icon size={19} strokeWidth={1.75} aria-hidden className={selected ? "text-held" : "text-ink-3"} />
+                <Icon size={19} strokeWidth={1.75} aria-hidden className={selected ? "text-ink" : "text-ink-3"} />
               </label>
             );
           })}
@@ -183,7 +180,7 @@ export function TargetForm() {
               onChange={(e) => setEvmAddress(e.target.value)}
               onBlur={() => setTouched((t) => ({ ...t, addr: true }))}
               placeholder="0x…"
-              className={inputCls}
+              className={`${inputCls} font-mono`}
               aria-invalid={touched.addr && !!addrError}
               aria-describedby={touched.addr && addrError ? "addr-error" : undefined}
             />
@@ -204,7 +201,7 @@ export function TargetForm() {
               onChange={(e) => setControlProofSig(e.target.value)}
               onBlur={() => setTouched((t) => ({ ...t, proof: true }))}
               placeholder="Signature from the contract controller's registered PQ key"
-              className={inputCls}
+              className={`${inputCls} font-mono`}
               aria-invalid={touched.proof && !!proofError}
               aria-describedby={touched.proof && proofError ? "proof-help proof-error" : "proof-help"}
             />
@@ -215,8 +212,8 @@ export function TargetForm() {
               </p>
             )}
           </div>
-          <div className="mt-8 rounded-[10px] border border-caution bg-paper-raised p-6">
-            <h2 className="m-0 text-[0.8rem] font-semibold uppercase tracking-[0.14em] text-caution">
+          <div className="mt-6 rounded-lg border border-line bg-inset p-4 text-sm text-ink-2 sm:p-5">
+            <h2 className="text-sm font-semibold text-caution">
               Before you continue
             </h2>
             <p className="mb-0 mt-3 leading-relaxed">
@@ -227,14 +224,14 @@ export function TargetForm() {
               deployment — they need a funded testnet account (see the target page after registering). Local
               campaigns against the reference targets work in full.
             </p>
-            <label htmlFor="ack" className="mt-4 flex cursor-pointer items-start gap-3 leading-relaxed">
+            <label htmlFor="ack" className="mt-3 flex min-h-11 cursor-pointer items-start gap-3 py-2 leading-relaxed">
               <input
                 id="ack"
                 type="checkbox"
                 checked={ack}
                 onChange={(e) => setAck(e.target.checked)}
                 className="mt-1 h-4 w-4 shrink-0"
-                style={{ accentColor: "var(--ink)" }}
+                  style={{ accentColor: "var(--action)" }}
               />
               <span>I control this contract and I understand the drill-account model.</span>
             </label>
@@ -249,7 +246,7 @@ export function TargetForm() {
           disabled={busy || !valid}
           className="qg-button qg-button-primary"
         >
-          {busy ? <span className="font-mono text-[0.9rem]">REGISTERING…</span> : "Register target"}
+          {busy ? "Registering…" : "Register target"}
         </button>
         {!isRef && !valid && (
           <span className="text-sm text-ink-2">

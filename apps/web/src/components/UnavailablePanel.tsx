@@ -10,15 +10,15 @@ import Link from "next/link";
  */
 export function UnavailablePanel({ title, cause }: { title: string; cause?: string }) {
   return (
-    <div role="alert" className="mt-4 max-w-[38rem] rounded-[10px] border border-caution bg-paper-raised p-5">
-      <h3 className="m-0 text-[0.8rem] font-semibold uppercase tracking-[0.14em] text-caution">{title}</h3>
-      <p className="mb-0 mt-2.5 leading-relaxed">
+    <div role="alert" className="panel panel-pad mt-4 max-w-[38rem] text-sm text-ink-2">
+      <h3 className="text-sm font-semibold text-caution">{title}</h3>
+      <p className="mt-2.5 leading-relaxed">
         {cause ?? "The campaign API could not be reached from this hosted site."} Executing a campaign
         needs the local runner: it spawns a local chain for the reference targets, and a live diana
         campaign needs a funded testnet account. This hosted site serves the campaigns already recorded —
         it cannot start new ones.
       </p>
-      <p className="mb-0 mt-3 leading-relaxed">
+      <p className="mt-3 leading-relaxed">
         To run one yourself, follow the{" "}
         <a
           href="https://github.com/arinze116/qoregauntlet#reproduce--with-expected-output"

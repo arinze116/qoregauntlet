@@ -7,7 +7,7 @@ import { weiToEth, truncMiddle, unitForEnv, targetDisplayName } from "@/lib/form
 import { EnvTag, StatusMark } from "@/components/marks";
 import { Attestation } from "@/components/Attestation";
 import { ResultMetrics } from "@/components/ResultMetrics";
-import { SectionHead } from "@/components/Section";
+import { SectionHead, SectionNav } from "@/components/Section";
 import { SurfaceTable } from "@/components/SurfaceTable";
 import { CopyButton } from "@/components/CopyButton";
 import { PollRefresh } from "@/components/PollRefresh";
@@ -18,10 +18,10 @@ export const dynamic = "force-dynamic";
 const TERMINAL = ["completed", "attested", "failed"];
 
 const SEV_CLASS: Record<string, string> = {
-  Critical: "bg-breach text-breach",
-  High: "bg-caution text-caution",
-  Medium: "bg-grade-c text-grade-c",
-  Low: "bg-held text-held",
+  Critical: "bg-wash-breach text-breach",
+  High: "bg-wash-caution text-caution",
+  Medium: "bg-wash-caution text-caution",
+  Low: "bg-wash-held text-held",
 };
 
 export default async function RunPage({ params }: { params: { id: string } }) {
@@ -35,7 +35,7 @@ export default async function RunPage({ params }: { params: { id: string } }) {
   if (!TERMINAL.includes(run.status)) {
     return (
       <section className="shell pt-8 md:pt-12">
-        <p className="font-mono text-[0.75rem] uppercase tracking-[0.1em] text-ink-3">Campaign — in progress</p>
+        <p className="eyebrow">Campaign — in progress</p>
         <h1 className="page-title mt-3">{cleanName}</h1>
         <div className="mt-3"><EnvTag environment={run.environment} /></div>
         <div className="mt-6">
@@ -56,7 +56,7 @@ export default async function RunPage({ params }: { params: { id: string } }) {
   if (run.status === "failed") {
     return (
       <section className="shell pt-8 md:pt-12">
-        <p className="font-mono text-[0.75rem] uppercase tracking-[0.1em] text-ink-3">Campaign — failed</p>
+        <p className="eyebrow">Campaign — failed</p>
         <h1 className="page-title mt-3">{cleanName}</h1>
         <div className="mt-3"><EnvTag environment={run.environment} /></div>
         <div className="panel panel-pad mt-6 max-w-[65ch]">
@@ -79,7 +79,7 @@ export default async function RunPage({ params }: { params: { id: string } }) {
 
   const reportData = await fetchReport(run.id);
   if (!reportData) {
-    return <section className="shell pt-8 md:pt-12"><h1 className="page-title">Report unavailable</h1><p className="page-intro">The campaign is recorded, but its report could not be loaded. Try again or return to <Link href={`/targets/${run.targetId}`} className="u-draw font-semibold text-held">{cleanName}</Link>.</p></section>;
+    return <section className="shell pt-8 md:pt-12"><h1 className="page-title">Report unavailable</h1><p className="page-intro">The campaign is recorded, but its report could not be loaded. Try again or return to <Link href={`/targets/${run.targetId}`} className="u-draw font-semibold text-ink">{cleanName}</Link>.</p></section>;
   }
   const { report, reportHash } = reportData;
   const m = report.manifest;
@@ -138,18 +138,15 @@ export default async function RunPage({ params }: { params: { id: string } }) {
     <div className="shell pt-6 md:pt-8">
       <Link href={`/targets/${run.targetId}`} className="u-draw mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink-2"><ArrowLeft size={16} aria-hidden /> Back to target</Link>
       <header className="page-header">
-        <p className="eyebrow mb-2 text-held">Campaign report</p>
+        <p className="eyebrow mb-2">Campaign report</p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2"><h1 className="page-title">{cleanName}</h1><StatusMark status={run.status} kind="run" /></div>
         <p className="page-intro font-mono text-xs">Campaign <span className="break-all">{run.id}</span></p>
       </header>
       <ResultMetrics environment={m.environment} grade={report.gradeLetter} moved={report.valueMovedWei} risk={report.valueAtRiskWei} />
       <Attestation attestation={attestation} reportHash={reportHash} environment={m.environment} />
-      <nav aria-label="Report sections" className="mt-4 flex flex-wrap gap-x-5 text-sm font-semibold text-held">
-        <a href="#outcomes" className="u-draw inline-flex min-h-11 items-center">Attack outcomes</a>
-        <a href="#findings" className="u-draw inline-flex min-h-11 items-center">Findings</a>
-        <a href="#surface" className="u-draw inline-flex min-h-11 items-center">Contract surface</a>
-        <a href="#manifest" className="u-draw inline-flex min-h-11 items-center">Run manifest</a>
-      </nav>
+      <div className="mt-4">
+        <SectionNav label="Report sections" sections={[["outcomes", "Attack outcomes"], ["findings", "Findings"], ["surface", "Contract surface"], ["manifest", "Run manifest"]]} />
+      </div>
 
       {/* Controls */}
       <section className="mt-12 max-w-[65ch]">
@@ -181,9 +178,9 @@ export default async function RunPage({ params }: { params: { id: string } }) {
       <section id="outcomes" className="mt-8 md:mt-10">
         <SectionHead title="Attack outcomes" note={<span className="flex flex-wrap items-center gap-2"><EnvTag environment={m.environment} /> Catalogue v{m.catalogueVersion} · {report.results.length} attacks</span>} />
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Attack outcomes table">
-          <table className="qg-table">
+          <table className="qg-table outcomes-table">
             <thead>
-              <tr className="border-b border-line-strong text-left font-mono text-[0.72rem] uppercase tracking-[0.1em] text-ink-3">
+              <tr>
                 <th className="py-2 pr-4 font-medium">ID</th>
                 <th className="py-2 pr-4 font-medium">Attack</th>
                 <th className="hidden py-2 pr-4 font-medium md:table-cell">Target function</th>
@@ -197,7 +194,7 @@ export default async function RunPage({ params }: { params: { id: string } }) {
                 <tr
                   key={r.attackId}
                   id={`attack-${r.attackId}`}
-                  className="scroll-mt-24 border-b border-line transition-colors duration-150 hover:bg-paper-raised"
+                  className="scroll-mt-24"
                 >
                   <td className="py-2.5 pr-4 font-mono font-medium">{r.attackId}</td>
                   <td className="py-2.5 pr-4">{attackById(r.attackId).name}</td>
@@ -207,7 +204,7 @@ export default async function RunPage({ params }: { params: { id: string } }) {
                   <td className="py-2.5 pr-4">
                     <StatusMark status={r.status} />
                   </td>
-                  <td className="tnum text-right font-mono text-xs whitespace-nowrap">{weiToEth(r.valueMovedWei, unit)}</td>
+                  <td className="tnum text-right text-xs whitespace-nowrap">{weiToEth(r.valueMovedWei, unit)}</td>
                   <td className="hidden py-2.5 lg:table-cell">
                     {r.txHashes.length ? (
                       <span className="flex items-center gap-1 font-mono text-[0.8rem] text-ink-3">
@@ -248,25 +245,18 @@ export default async function RunPage({ params }: { params: { id: string } }) {
           findings.map((f, i) => {
             const hashes = hashesFor(f);
             const primary = f.attackIds[0];
-            const sev = SEV_CLASS[f.severity] ?? "bg-ink-3 text-ink-3";
-            const [sevBg, sevText] = sev.split(" ");
+            const severityTone = SEV_CLASS[f.severity] ?? "pill-neutral";
             return (
               <article
                 key={`${f.rule}-${f.functionName ?? ""}-${i}`}
                 className="panel panel-pad mb-4 wrap-anywhere"
               >
-                <div className="flex items-start gap-4">
-                  <span aria-hidden className={`mt-1.5 h-3 w-3 shrink-0 ${sevBg}`} />
-                  <div className="min-w-0">
-                    <p className={`m-0 font-mono text-[0.72rem] font-medium uppercase tracking-[0.1em] ${sevText}`}>
-                      {f.severity} · rule {f.rule}
-                      {f.functionName ? ` · ${f.functionName}` : ""}
-                      {f.attackIds.length ? ` · ${f.attackIds.join(", ")}` : ""}
-                    </p>
-                    <h3 className="mb-0 mt-2 font-display text-[1.45rem] font-medium leading-snug">{f.title}</h3>
-                  </div>
-                </div>
-                <div className="mt-5 md:pl-7">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
+                  <span className={`pill ${severityTone}`}>{f.severity}</span>
+                  <span className="font-mono">rule {f.rule}{f.functionName ? ` · ${f.functionName}` : ""}{f.attackIds.length ? ` · ${f.attackIds.join(", ")}` : ""}</span>
+                </p>
+                <h3 className="mt-2 text-xl font-semibold leading-snug tracking-tight">{f.title}</h3>
+                <div className="mt-5">
                   <h4 className="mb-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink-3">
                     Evidence
                   </h4>

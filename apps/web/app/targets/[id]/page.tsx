@@ -33,7 +33,7 @@ export default async function TargetPage({ params }: { params: { id: string } })
     <div className="shell pt-6 md:pt-8">
       <Link href="/" className="u-draw mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink-2"><ArrowLeft size={16} aria-hidden /> Dashboard</Link>
       <header className="page-header">
-        <p className="eyebrow mb-2 text-held">Contract target</p>
+        <p className="eyebrow mb-2">Contract target</p>
         <h1 className="page-title">{targetDisplayName(target.name)}</h1>
         <p className="page-intro">{targetKinds[target.kind]}</p>
         <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -75,10 +75,10 @@ export default async function TargetPage({ params }: { params: { id: string } })
                     <td><Link href={`/runs/${run.id}`} className="u-draw font-mono text-xs font-semibold">{run.id.slice(0, 8)}…</Link><div className="mt-1.5 md:hidden"><EnvTag environment={run.environment} /></div><div className="mt-1 sm:hidden"><StatusMark status={run.status} kind="run" /></div></td>
                     <td className="hidden sm:table-cell"><StatusMark status={run.status} kind="run" /></td>
                     <td>{run.gradeLetter ? <GradeMark letter={run.gradeLetter} /> : "—"}</td>
-                    <td className="text-right font-mono text-xs whitespace-nowrap">{weiToEth(run.valueMovedWei, unitForEnv(run.environment))}</td>
-                    <td className="text-right font-mono text-xs whitespace-nowrap">{weiToEth(run.valueAtRiskWei, unitForEnv(run.environment))}</td>
+                    <td className="tnum text-right text-xs whitespace-nowrap">{weiToEth(run.valueMovedWei, unitForEnv(run.environment))}</td>
+                    <td className="tnum text-right text-xs whitespace-nowrap text-ink-2">{weiToEth(run.valueAtRiskWei, unitForEnv(run.environment))}</td>
                     <td className="hidden md:table-cell"><EnvTag environment={run.environment} /></td>
-                    <td className="hidden font-mono text-xs text-ink-3 lg:table-cell">{fmtDate(run.finishedAt)}</td>
+                    <td className="tnum hidden text-xs text-ink-3 lg:table-cell">{fmtDate(run.finishedAt)}</td>
                   </tr>
                 ))}
               </tbody>

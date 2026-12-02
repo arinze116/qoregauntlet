@@ -1,5 +1,5 @@
 import { ATTACKS } from "@/lib/catalogue";
-import { SectionHead } from "@/components/Section";
+import { SectionHead, SectionNav } from "@/components/Section";
 import { GradeMark, StatusMark } from "@/components/marks";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const SEV_TEXT: Record<string, string> = {
   Critical: "text-breach",
   High: "text-caution",
-  Medium: "text-grade-c",
+  Medium: "text-caution",
   Low: "text-held",
 };
 
@@ -23,16 +23,11 @@ export default function Methodology() {
   return (
     <div className="shell pt-8 md:pt-12">
       <header className="page-header">
-        <p className="eyebrow mb-2 text-held">Campaign protocol</p>
+        <p className="eyebrow mb-2">Campaign protocol</p>
         <h1 className="page-title">Methodology</h1>
         <p className="page-intro"><strong className="text-ink">A stolen classical key must move 0 funds against a PQ-hardened contract.</strong> This is the invariant QoreGauntlet measures. A campaign is not a general security audit.</p>
       </header>
-      <nav aria-label="Methodology sections" className="flex flex-wrap gap-x-5 border-y border-line text-sm font-semibold text-held">
-        <a href="#threat-model" className="u-draw inline-flex min-h-11 items-center">Threat model</a>
-        <a href="#catalogue" className="u-draw inline-flex min-h-11 items-center">Catalogue</a>
-        <a href="#scoring" className="u-draw inline-flex min-h-11 items-center">Scoring</a>
-        <a href="#limits" className="u-draw inline-flex min-h-11 items-center">Limitations</a>
-      </nav>
+      <SectionNav label="Methodology sections" sections={[["threat-model", "Threat model"], ["catalogue", "Catalogue"], ["scoring", "Scoring"], ["limits", "Limitations"]]} />
 
       <article id="threat-model" className="mt-8 max-w-[72ch] space-y-3">
         <h2 className="text-2xl font-semibold tracking-tight">Threat model</h2>
@@ -71,7 +66,7 @@ export default function Methodology() {
         <div className="table-scroll mt-4" tabIndex={0} role="region" aria-label="Attack catalogue table">
           <table className="qg-table">
             <thead>
-              <tr className="border-b border-line-strong text-left font-mono text-[0.72rem] uppercase tracking-[0.1em] text-ink-3">
+              <tr>
                 <th className="py-2 pr-4 font-medium">ID</th>
                 <th className="py-2 pr-4 font-medium">Attack</th>
                 <th className="py-2 pr-4 font-medium">Severity</th>
@@ -81,19 +76,19 @@ export default function Methodology() {
             </thead>
             <tbody>
               {ATTACKS.map((a) => (
-                <tr key={a.id} className="border-b border-line align-top transition-colors duration-150 hover:bg-paper-raised">
+                <tr key={a.id} className="align-top">
                   <td className="py-3 pr-4 font-mono font-medium">{a.id}</td>
                   <td className="py-3 pr-4">
                     <span className="font-medium">{a.name}</span>
                     {a.dianaOnly && (
-                      <span className="mt-0.5 block font-mono text-[0.72rem] uppercase tracking-[0.08em] text-ink-3">
+                      <span className="eyebrow mt-0.5 block">
                         diana only
                       </span>
                     )}
                     <span className="mt-1 block leading-relaxed text-ink-2 lg:hidden">{a.description}</span>
                     <span className="mt-1 block text-xs leading-relaxed text-ink-2 md:hidden"><strong>Success test:</strong> {a.successTest}</span>
                   </td>
-                  <td className={`py-3 pr-4 font-mono text-[0.8rem] font-medium uppercase tracking-[0.06em] ${SEV_TEXT[a.severity] ?? ""}`}>
+                  <td className={`py-3 pr-4 text-xs font-medium ${SEV_TEXT[a.severity] ?? ""}`}>
                     {a.severity}
                   </td>
                   <td className="hidden max-w-[34ch] py-3 pr-4 leading-relaxed text-ink-2 lg:table-cell">{a.description}</td>
@@ -113,16 +108,18 @@ export default function Methodology() {
             explained by two numbers: value at risk and value actually moved under classical-only control.
             Both amounts are shown in the campaign verdict and on the leaderboard.
           </p>
-          <table className="qg-table panel mt-4" aria-label="Campaign grade thresholds">
-            <tbody>
-              {SCORING.map(([g, rule]) => (
-                <tr key={g} className="border-b border-line">
-                  <td><GradeMark letter={g} /></td>
-                  <td className="py-2">{rule}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll mt-4">
+            <table className="qg-table" aria-label="Campaign grade thresholds">
+              <tbody>
+                {SCORING.map(([g, rule]) => (
+                  <tr key={g}>
+                    <td><GradeMark letter={g} /></td>
+                    <td className="py-2">{rule}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
         <div id="limits">
           <SectionHead title="Limitations, stated plainly" />

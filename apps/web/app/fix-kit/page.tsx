@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FileCode2 } from "lucide-react";
 import { ATTACKS } from "@/lib/catalogue";
-import { SectionHead } from "@/components/Section";
+import { SectionHead, SectionNav } from "@/components/Section";
 import { CopyButton } from "@/components/CopyButton";
 import { PQGUARD_SOL, PQVAULT_SOL, QORECHAIN_PQC_ADAPTER_SOL } from "@/lib/contractSources";
 
@@ -11,10 +11,10 @@ function CodePanel({ name, source }: { name: string; source: string }) {
   return (
     <figure className="panel my-5">
       <figcaption className="flex items-center justify-between gap-2 border-b border-line px-4 py-1 font-mono text-xs text-ink-2">
-        <span className="flex min-w-0 items-center gap-2 break-all"><FileCode2 size={17} className="shrink-0 text-held" aria-hidden /> {name}</span>
+        <span className="flex min-w-0 items-center gap-2 break-all"><FileCode2 size={17} className="shrink-0 text-ink-3" aria-hidden /> {name}</span>
         <CopyButton value={source} label={`Copy ${name} source`} />
       </figcaption>
-      <pre tabIndex={0} aria-label={`${name} source code`} className="max-h-80 overflow-auto rounded-b-xl bg-inset p-4 font-mono text-xs leading-relaxed text-ink">
+      <pre tabIndex={0} aria-label={`${name} source code`} className="max-h-80 overflow-auto rounded-b-[.8125rem] bg-inset p-4 font-mono text-xs leading-relaxed text-ink">
         <code>{source}</code>
       </pre>
     </figure>
@@ -24,7 +24,7 @@ function CodePanel({ name, source }: { name: string; source: string }) {
 const SEV_TEXT: Record<string, string> = {
   Critical: "text-breach",
   High: "text-caution",
-  Medium: "text-grade-c",
+  Medium: "text-caution",
   Low: "text-held",
 };
 
@@ -32,7 +32,7 @@ export default function FixKit() {
   return (
     <div className="shell pt-8 md:pt-12">
       <header className="page-header">
-        <p className="eyebrow mb-2 text-held">Defensive Solidity patterns</p>
+        <p className="eyebrow mb-2">Defensive Solidity patterns</p>
         <h1 className="page-title">Fix Kit</h1>
         <p className="page-intro">
           HardenedVault uses these Solidity patterns to protect its operations. Report findings link to
@@ -48,12 +48,7 @@ export default function FixKit() {
         </p>
       </header>
 
-      <nav aria-label="Fix Kit sections" className="flex flex-wrap gap-x-5 border-y border-line text-sm font-semibold text-held">
-        <a href="#pqguard" className="u-draw inline-flex min-h-11 items-center">PQGuard</a>
-        <a href="#adapter" className="u-draw inline-flex min-h-11 items-center">Adapter</a>
-        <a href="#pqvault" className="u-draw inline-flex min-h-11 items-center">PQVault</a>
-        <a href="#remediation" className="u-draw inline-flex min-h-11 items-center">Remediation</a>
-      </nav>
+      <SectionNav label="Fix Kit sections" sections={[["pqguard", "PQGuard"], ["adapter", "Adapter"], ["pqvault", "PQVault"], ["remediation", "Remediation"]]} />
       <article className="mt-8 max-w-[58rem]">
         <h2 id="pqguard" className="mb-2 text-2xl font-semibold tracking-tight">PQGuard — require PQ authorisation</h2>
         <p className="leading-relaxed text-ink-2">
@@ -98,7 +93,7 @@ export default function FixKit() {
           stolen post-quantum key is bounded by that budget until the timelock expires.
         </p>
         <CodePanel name="PQVault.sol" source={PQVAULT_SOL} />
-        <Link href="/leaderboard" className="u-draw inline-flex min-h-11 items-center text-sm font-semibold text-held">Find the PQVault result on the leaderboard</Link>
+        <Link href="/leaderboard" className="u-draw inline-flex min-h-11 items-center text-sm font-medium">Find the PQVault result on the leaderboard</Link>
       </article>
 
       <section id="remediation" className="mt-10">
@@ -106,12 +101,12 @@ export default function FixKit() {
         <div className="max-w-[68ch]">
           {ATTACKS.map((a) => (
             <article key={a.id} id={a.id} className="scroll-mt-24 border-b border-line py-7 first:pt-2">
-              <p className="m-0 font-mono text-[0.72rem] font-medium uppercase tracking-[0.1em] text-ink-3">
-                <span className="text-ink">{a.id}</span> ·{" "}
+              <p className="eyebrow">
+                <span className="font-mono text-ink">{a.id}</span> ·{" "}
                 <span className={SEV_TEXT[a.severity] ?? ""}>{a.severity}</span>
                 {a.dianaOnly ? " · diana only" : ""}
               </p>
-              <h3 className="mb-0 mt-2 font-display text-[1.45rem] font-medium leading-snug">
+              <h3 className="mt-2 text-xl font-semibold leading-snug tracking-tight">
                 {a.name} — {a.fixTitle}
               </h3>
               <p className="mt-2 leading-relaxed text-ink-2">{a.description}</p>

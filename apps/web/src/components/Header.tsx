@@ -17,20 +17,20 @@ export function Header() {
 
   return (
     <header className="border-b border-line bg-paper-raised">
-      <div className="shell grid grid-cols-[minmax(0,1fr)_auto] items-center lg:flex lg:min-h-17 lg:gap-x-6">
-        <Link href="/" className="flex min-h-15 w-fit items-center gap-2.5 font-semibold tracking-[-.035em] lg:text-lg">
-          <span className="grid size-8 place-items-center rounded-[7px] bg-action text-on-action">
-            <ShieldCheck size={20} strokeWidth={1.75} aria-hidden />
+      <div className="shell grid grid-cols-[minmax(0,1fr)_auto] items-center lg:flex lg:min-h-16 lg:gap-x-10">
+        <Link href="/" className="flex min-h-15 w-fit items-center gap-2 text-[.9375rem] font-semibold tracking-[-.035em]">
+          <span className="grid size-7 place-items-center rounded-lg bg-action text-on-action">
+            <ShieldCheck size={17} strokeWidth={1.75} aria-hidden />
           </span>
           QoreGauntlet
         </Link>
-        <nav aria-label="Main navigation" className="order-last col-span-2 flex min-w-0 justify-between border-t border-line md:justify-start md:gap-4 lg:order-0 lg:flex-1 lg:gap-5 lg:border-0">
+        <nav aria-label="Main navigation" className="order-last col-span-2 -mx-0.5 flex min-w-0 flex-wrap justify-between gap-x-1 border-t border-line sm:justify-start sm:gap-x-2 lg:order-0 lg:flex-1 lg:border-0">
           {navigation.map(({ href, label }) => {
             const active = pathname === href || (href === "/" && /^\/(targets|runs)\/(?!new$)/.test(pathname));
             return (
               <Link key={href} href={href} aria-current={active ? (pathname === href ? "page" : "location") : undefined}
-                className={`inline-flex min-h-11 items-center border-b-2 px-0.5 text-[.8125rem] font-medium transition-colors md:px-1 lg:min-h-17 ${active ? "border-held text-ink" : "border-transparent text-ink-3 hover:text-ink"}`}>
-                {label}
+                className="nav-link">
+                <span>{label}</span>
               </Link>
             );
           })}

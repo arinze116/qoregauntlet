@@ -71,7 +71,7 @@ export function ChainStatus() {
         aria-hidden
         className={`inline-block size-1.5 rounded-full ${stale ? "bg-caution" : "bg-held"}`}
       />
-      <span>Diana testnet</span><span className="font-mono">Block {lastRead.height}</span>
+      <span>Diana testnet</span><span className="tnum">Block {lastRead.height}</span>
       <time dateTime={lastRead.at} title={lastRead.at}>Read {fmtReadTime(Date.parse(lastRead.at))} WAT</time>
       {stale && <span className="font-semibold text-caution">Stale</span>}
     </span>

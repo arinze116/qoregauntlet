@@ -4,7 +4,7 @@ import { environmentName } from "@/lib/format";
 const GRADE_CLASS: Record<string, string> = {
   A: "text-held",
   B: "text-held",
-  C: "text-grade-c",
+  C: "text-caution",
   D: "text-breach",
   F: "text-breach",
 };
@@ -21,7 +21,7 @@ export function GradeMark({
   className?: string;
 }) {
   const fill = /^[AB]$/.test(letter) ? "bg-wash-held" : /^[DF]$/.test(letter) ? "bg-wash-breach" : letter === "C" ? "bg-wash-caution" : "bg-inset";
-  return <span className={`inline-grid min-w-7 place-items-center rounded-sm px-1.5 py-1 font-mono font-semibold leading-none ${gradeClass(letter)} ${fill} ${className}`}>{letter}</span>;
+  return <span className={`tnum inline-grid min-w-7 place-items-center rounded-full px-2 py-1 font-semibold leading-none ${gradeClass(letter)} ${fill} ${className}`}>{letter}</span>;
 }
 
 type Tone = { icon: typeof ShieldX; cls: string };
@@ -29,13 +29,13 @@ type Tone = { icon: typeof ShieldX; cls: string };
 function attackTone(status: string): Tone {
   switch (status) {
     case "SUCCEEDED":
-      return { icon: ShieldX, cls: "text-breach" };
+      return { icon: ShieldX, cls: "bg-wash-breach text-breach" };
     case "REFUSED":
-      return { icon: ShieldCheck, cls: "text-held" };
+      return { icon: ShieldCheck, cls: "bg-wash-held text-held" };
     case "NOT_APPLICABLE":
-      return { icon: Minus, cls: "text-ink-3" };
+      return { icon: Minus, cls: "pill-neutral" };
     default:
-      return { icon: TriangleAlert, cls: "text-caution" };
+      return { icon: TriangleAlert, cls: "bg-wash-caution text-caution" };
   }
 }
 
@@ -43,11 +43,11 @@ function runTone(status: string): Tone {
   switch (status) {
     case "completed":
     case "attested":
-      return { icon: Check, cls: "text-held" };
+      return { icon: Check, cls: "bg-wash-held text-held" };
     case "failed":
-      return { icon: TriangleAlert, cls: "text-caution" };
+      return { icon: TriangleAlert, cls: "bg-wash-caution text-caution" };
     default:
-      return { icon: Minus, cls: "text-ink-2" };
+      return { icon: Minus, cls: "pill-neutral" };
   }
 }
 
@@ -68,18 +68,18 @@ export function StatusMark({
     kind === "run"
       ? runTone(status)
       : kind === "control" && s === "SUCCEEDED"
-        ? { icon: Check, cls: "text-held" }
+        ? { icon: Check, cls: "bg-wash-held text-held" }
         : attackTone(s);
   const Icon = tone.icon;
   const live = kind === "run" && !["completed", "attested", "failed"].includes(status);
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap font-semibold ${tone.cls} ${className}`}>
+    <span className={`pill ${tone.cls} ${className}`}>
       {live ? (
         <span aria-hidden className="inline-block size-1.5 rounded-full bg-current" />
       ) : (
-        <Icon size={15} strokeWidth={1.75} aria-hidden />
+        <Icon size={13} strokeWidth={1.75} aria-hidden />
       )}
-      <span className="text-[0.72rem] uppercase tracking-[0.045em]">
+      <span className="uppercase tracking-[.025em]">
         {status.replace(/_/g, " ")}
       </span>
     </span>
@@ -87,10 +87,9 @@ export function StatusMark({
 }
 
 export function EnvTag({ environment }: { environment: string }) {
-  const tone = environment === "LOCAL_ANVIL" ? "bg-wash-caution text-caution" : environment === "DIANA_TESTNET" ? "bg-wash-held text-held" : "bg-inset text-ink-2";
   return (
-    <span className={`inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.065em] ${tone}`}>
-      <span aria-hidden className="size-1.5 rounded-full bg-current" />{environmentName(environment)}
+    <span className="pill pill-neutral uppercase tracking-[.045em]">
+      <span aria-hidden className="size-1 rounded-full bg-current" />{environmentName(environment)}
     </span>
   );
 }

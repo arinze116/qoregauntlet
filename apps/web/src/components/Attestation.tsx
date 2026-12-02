@@ -5,11 +5,11 @@ import { CopyButton } from "./CopyButton";
 
 function EvidenceField({ label, value, href }: { label: string; value?: string; href?: string }) {
   return (
-    <div className="min-w-0 px-4 py-2 sm:px-5">
+    <div className="min-w-0 px-4 py-2.5 sm:px-5">
       <dt className="text-xs font-semibold text-ink-3">{label}</dt>
       <dd className="flex items-center gap-1">
         {value ? <>
-          {href ? <a href={href} target="_blank" rel="noreferrer" className="u-draw break-all font-mono text-xs text-held">{value}<ArrowUpRight size={13} className="ml-1 inline" aria-hidden /></a> : <code className="break-all text-xs">{value}</code>}
+          {href ? <a href={href} target="_blank" rel="noreferrer" className="u-draw break-all font-mono text-xs text-ink">{value}<ArrowUpRight size={13} className="ml-1 inline text-ink-3" aria-hidden /></a> : <code className="break-all text-xs">{value}</code>}
           <CopyButton value={value} label={`Copy ${label}`} />
         </> : <span className="py-2 text-xs text-ink-3">Not recorded</span>}
       </dd>
@@ -30,7 +30,7 @@ export function Attestation({ attestation, reportHash, environment }: { attestat
         <h2 id="attestation-title" className="flex items-center gap-2 text-lg font-semibold"><BadgeCheck size={19} className="text-held" aria-hidden /> On-chain attestation</h2>
         <p className="mt-1 text-sm leading-relaxed text-ink-2">Recorded on Diana testnet and attested with the operator’s ML-DSA-87 signature. Switch the explorer to Testnet; it shows the native hash for each transaction.</p>
       </div>
-      <dl className="grid divide-y divide-line sm:grid-cols-2 sm:divide-y-0">
+      <dl className="grid gap-px bg-line [&>div]:bg-paper-raised sm:grid-cols-2">
         <EvidenceField label="VerdictRegistry address" value={attestation.registry} href={explorerAddress(attestation.registry)} />
         <EvidenceField label="Registry run ID" value={attestation.registryRunId} />
         <EvidenceField label="Record transaction · EVM hash" value={attestation.recordTx} href={explorerTx(attestation.recordTx)} />
@@ -38,7 +38,7 @@ export function Attestation({ attestation, reportHash, environment }: { attestat
         <EvidenceField label="Attest transaction · EVM hash" value={attestation.attestTx} href={explorerTx(attestation.attestTx)} />
         <EvidenceField label="Attest transaction · native hash (explorer)" value={attestation.attestTxNative} href={attestation.attestTxNative && explorerTxNative(attestation.attestTxNative)} />
       </dl>
-      <dl className="border-t border-line bg-inset"><EvidenceField label="On-chain report hash (SHA-256)" value={`0x${reportHash}`} /></dl>
+      <dl className="rounded-b-[.8125rem] border-t border-line bg-inset"><EvidenceField label="On-chain report hash (SHA-256)" value={`0x${reportHash}`} /></dl>
     </section>
   );
 }
