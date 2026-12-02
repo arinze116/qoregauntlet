@@ -1,50 +1,49 @@
-# QoreGauntlet design system · v3.0
+# QoreGauntlet design v4.0 · A calm surface for hard evidence
 
-## Direction: a contract security console
+## Direction
 
-QoreGauntlet tests what a stolen classical key can actually do to a QoreChain dApp. A judge or developer should understand the test, read the result, and reach the evidence in one visit. Lead with the invariant: **A stolen classical key must move 0 funds against a PQ-hardened contract.** Put the measured Diana testnet verdicts beside it: VulnerableVault F, 0.8 QOR moved of 1.2 QOR at risk; HardenedVault, PQVault and VerdictRegistry A, 0 QOR moved. Render those figures from recorded campaigns, not from this document. This is measured campaign evidence, not a claim of universal safety.
+QoreGauntlet is a Q-Day attack simulator for QoreChain dApps. A judge or contract developer should understand the invariant, see measured Diana Testnet proof and find the on-chain evidence in the first visit. The evidence wins the attention, not the security chrome.
 
-V2 asked readers to decode a journal, a serif masthead, a measurement strip and tick marks. V3 names the product category immediately, uses a horizontal application header, compares named amounts directly, and puts the on-chain proof one click from each verdict. No paper textures, stamps, bars, ornamental graphs, or implied severity based on colour alone. The QoreGauntlet signature is a bracketed shield, deep evergreen action colour, and a report view organised around funds moved and what the chain recorded.
+V3 already put the right facts on the right pages. Its split, green-tinted console made the navigation, claim and data compete in the same visual register. V4 replaces the split with an invitation and a reveal: centered category pill, readable invariant, concise explanation and action pair, then the real measured-results table, presented as the product rather than a screenshot of it. All subsequent pages keep v3's content order and use the same neutral primitives. The QoreGauntlet name, shield mark, terminology and implementation are ours; Dub supplies the visual language only.
 
-## Composition
+## What the reference actually does
 
-- **Shell:** compact top navigation with active location, GitHub, theme, and Register target. On narrow screens put destinations on the second row and keep target registration in reach. Place chain polling inside the dashboard's environment strip, below the principal proof on mobile; pages do not start parallel polls. Footer states testnet/local scope and links to source. Active route and skip link are keyboard discoverable.
-- **Dashboard `/`:** two-column opening: title, definition and two useful next steps on the left; an evidence panel on the right with a Diana label, an actual recorded comparison table (target, grade, moved, at risk), and report links. Put the vulnerable comparison first. Below, a compact environment/chain strip and registered-target table with latest grade, environment, and path to each detail page; then recent campaign activity. On mobile the two hero regions stack in reading order.
-- **Target `/targets/[id]`:** back link, contract name/address and environment, followed by available actions. Surface scan and run history are separately labelled; the latest run summary leads with grade, moved and at risk. Read-only mode must show its explanation before any action, never create a run in this mode, and preserve existing supported modes.
-- **Register `/targets/new`:** title and plain purpose, form on the left, compact scope/requirements to the right; stack form first on phone. Field labels and inline messages remain in flow, with submit disabled until valid. Keep the same-origin submit path.
-- **Report `/runs/[id]`:** campaign title, environment and status; metric band with grade, funds moved and funds at risk. Put on-chain attestation close to the summary; registry address, registry run ID, and record/attest transaction links expose both hash forms with copy. Local reports explicitly say local record. Outcomes get a true table and findings keep runtime outcomes and scan basis. Keep guard controls, pending, failure, and missing-data states explicit.
-- **Leaderboard `/leaderboard`:** rank, target, grade, moved, at risk, environment and report; plain ranking rule above the table. No score-derived graphic. Preserve source ordering.
-- **Fix Kit `/fix-kit`:** lead with the intended defensive use. Show PQGuard, enrolled adapter and companion example in labelled, scroll-contained source panels with copy; preserve bundled Solidity and proof links. Treat code as code, not decoration.
-- **Methodology `/methodology`:** lead with the invariant and scope; keep a scannable contents list, catalogue, outcome meanings, taxonomy, and calculation. Distinguish static findings, runtime tests, and verdict registration.
-- **`/api/chain`:** no visual page; status sourced from the SDK using `fetchCache = "force-no-store"`. Surface last-read timestamp beside height, loading/failure, and stale on a failed refresh or age past two intervals. A successful read does not prove the chain produced a new block.
+**Verified** in public Chromium renders on December 2, 2026: [Dub home](https://dub.co/), [Links](https://dub.co/links), [Analytics](https://dub.co/analytics), and the [Analytics help article](https://dub.co/help/article/dub-analytics) and its [Events UI image](https://assets.dub.co/cms/events-stream-dashboard-01.png). The home and Links pages use a centered opening, a small pill or product tag, bold dark/white action contrast and a lightly divided layout. Analytics takes the same tokens to an asymmetric opening. The Events image shows a rounded white frame, small interface labels, stable column alignment and fine rules. See [v4 reference notes](docs/design-references/reference-notes-v4.md) for measured values, Pinterest and Framer research, and reference limitations.
 
-## Typography
+**Verified correction to the hypothesis:** public Dub sets Inter for UI and body (navigation/buttons 14px/500), but its marketing display headings use Satoshi (48px/500 observed desktop), not Inter. Dub's public hero has faint line-grid framing; some product regions use coloured gradients. **V4 decision:** use Inter everywhere, tighten display tracking, translate lines to the brief's single subtle dot grid, and omit the gradients. QoreGauntlet's dark set is designed here; it is not a claim about a verified Dub dark theme.
 
-Archivo for all interface copy and headings, Spline Sans Mono for addresses, identifiers, amounts, and code. Both are existing choices; use compact sans display rather than adding a third family. Dashboard headline 37–58 px / 1.05 with tight optical tracking; inside-page headings 34–48 px; section heads 22–25 px; standard text 15–16 px; secondary text 13–14 px; table headings and metadata 11–12 px. Mono numbers are tabular. Short uppercase labels only for environment and metadata. Limit prose to roughly 65 characters; allow identifiers to wrap or scroll in their own code region and give long values a copy affordance.
+## System
 
-## Colour and surfaces
-
-| Role | Light: mineral console | Dark: graphite console |
+| Token | Light | Dark |
 |---|---|---|
-| Canvas / panel / inset | `#f4f7f6` / `#ffffff` / `#eef3f1` | `#101614` / `#171f1c` / `#202c27` |
-| Primary / secondary / muted text | `#14231d` / `#3f544b` / `#52665d` | `#edf7f1` / `#b5c9be` / `#98aea2` |
-| Border / emphasised border | `#d6e2db` / `#9eb2a7` | `#2d3d34` / `#52685d` |
-| Action / action text | `#15503d` / `#ffffff` | `#a1ebc5` / `#102c21` |
-| Held / breach / caution | `#146747` / `#a52d34` / `#795309` | `#8ce5b6` / `#ff9ba0` / `#f2ce81` |
-| Held / breach / caution background | `#e5f4eb` / `#fbecee` / `#fff3d9` | `#1e382b` / `#40292d` / `#3a3020` |
+| Canvas / surface / inset | `#fafafa` / `#ffffff` / `#f5f5f5` | `#101010` / `#171717` / `#202020` |
+| Text / secondary / micro-label | `#171717` / `#525252` / `#636363` | `#fafafa` / `#c4c4c4` / `#a6a6a6` |
+| Hairline / strong hairline / hero dot | `#e5e5e5` / `#a1a1a1` / `#dfdfdf` | `#303030` / `#666666` / `#2d2d2d` |
+| Primary action / text | `#171717` / `#ffffff` | `#fafafa` / `#171717` |
+| Held / breach / caution | `#166534` / `#a52332` / `#854d0e` | `#96dfab` / `#ffabb1` / `#f2cc85` |
+| Held / breach / caution wash | `#eaf6ed` / `#fcecef` / `#faf0dd` | `#20372a` / `#3b2528` / `#382d1d` |
 
-Dark is a dedicated token set, with a luminous action instead of a reversed light background. Primary text must exceed 7:1 against canvas, panel, and inset in both themes; body and state text must meet 4.5:1. Use semantic red for attack success/breach, green for refused/held and verified evidence, amber for attention, and neutral for not applicable. No decorative gradient, glass, or colour-only state. One understated shadow is reserved for the dashboard proof; use borders elsewhere.
+- **Type.** Variable Inter from `@fontsource-variable/inter`, locally bundled. Hero 36–52px, 600, tight `-.055em`, line height ~1.06. Page title 32–44px/600; section title 20–24px/600. Body 14–16px; primary hero sub 15–16px. UI 13–14px/500–600; captions 12px; micro-labels 11–12px/600, restrained tracking. Use Inter tabular numbers for money, grades, counts and dates. Use system mono only for identifiers, hashes, technical literals and actual code. No serif.
+- **Spacing and grid.** Scale: 4/8/12/16/20/24/32/40/48/64/80px. Shared shell caps at 1152px plus viewport gutters within that size; gutters 16px at phone, 32px at tablet and up. Dashboard hero and results are centered; the results card caps at 896px. 640px changes data density; 768px changes gutters; at 1024px header becomes one row and existing desktop content splits have room. Space is spent on the opening, not between individual evidence rows. At 390px, the four results and attestation caption must be above the fold without horizontal page scroll.
+- **Surfaces.** 1px neutral hairlines; 8px buttons and inputs, 14px cards, fully rounded badges. Default light shadow `0 1px 2px #00000008`; proof shadow `0 12px 32px -12px #0000001a` over a lighter contact shadow. Dark uses lower-contrast surface separation and quiet black shadows. No tinted navigation, gradients, glass, coloured shadows, or dark slabs in light mode. Only a small neutral dot grid decorates the hero.
+- **Components.** Rounded neutral current nav link, primary/secondary and icon actions, labelled scroll regions, hoverable native table rows, compact grade/status/environment pills, segmented local section navigation, bordered forms/code/evidence blocks, and readable disabled/empty/error/stale states. Environments are neutral identifiers, never implied verdicts. Use colour only for grade and success/held, caution or breach states, paired with words/icons. Testnet QOR and local ETH are still tagged wherever amounts appear; raw identifiers remain in copyable mono contexts.
+- **Interaction and accessibility.** 44px action and primary navigation targets; a shared 2px neutral focus outline in each theme; target focus and no sticky layer covering evidence. Short colour transitions only (140ms), hover on fine pointers, reduced-motion handling and no entrance animation. Primary text ≥7:1 on all base surfaces; body and semantic badge text ≥4.5:1. Prefer native controls; no theme flash or dependency on colour for validation or states. Use Lucide strokes where a control or semantic icon aids scanning, not decoration.
 
-## Layout and components
+## Routes
 
-- Fluid centred shell, maximum 1280 px, 20 px phone and 36 px wider gutters; 4/8/12/16/24/32/48/64 px rhythm. At ~1024 px use split proof and form layouts; around 768 px preserve full-width tabular relationships where they fit; at 390 px show key fields first and contain any code/table overflow in a labelled, focusable region. Touch targets aim for 44 px, including primary navigation. Radii: 4 px for small marks, 7 px for actions, 12 px for panels.
-- Use one semantic heading hierarchy, native tables with header cells, definition lists for recorded metrics, and Lucide outline icons with words. A grade is a compact labelled mark, not a stamp. Link targets lead to reports rather than undocumented explorer states. All amounts retain their unit and an adjacent environment label; unknown data is not relabelled as Diana.
-- Buttons have primary, outlined, and quiet styles. Show explicit hover, pressed, disabled, pending and copy confirmation states; errors sit beside the affected action. A visible solid focus ring must work on both palettes. Honour reduced motion; use short colour transitions only and no decorative entrance sequence. Avoid sticky regions that obscure keyboard focus; the default stacking order is document flow with the skip link above it.
-- No data substitute for unavailable calls and no invented measurements. Empty tables get a specific next action, loading banners explain what is pending, and a missing record is not an empty successful report. Render server data with existing Next.js/TypeScript boundaries and use client JS only for local interactive state. Retain Tailwind, Lucide, shared API types, scoped CSS, contracts bundling, and same-origin proxies. No new app dependency.
+| Route | Composition in v4 |
+|---|---|
+| `/` | White top nav with mark and links at the left, actions right; centered pill, invariant and action pair over restrained dots. The raised results panel uses a caption header, its Diana pill, real compact comparison rows and an on-chain footnote. Existing Targets and surface map follow on quiet surfaces. |
+| `/targets/[id]` | Simple target title and readable metadata, latest verdict tiles, and campaign history in white cards. An explicit neutral/caution Run explanation sits next to its trigger; never start a hosted run. |
+| `/targets/new` | Narrow lead with a layered form and a small explanatory companion card. Choice rows are neutral except actual validation; bracket action and inline errors clearly. |
+| `/runs/[id]` | Report title, compact result summary and in-page links, then attestation and report sections in their original order. Give registry identifiers and dual hashes framed rows, and keep semantic colours on results, grades and findings. Preserve scan basis, runtime outcomes and local-record label. |
+| `/leaderboard` | Title, neutral ranking-rule note and a single framed table. Grey headers, hairline row divisions, quiet hover; phone keeps ranking, both value columns and row environment visible. |
+| `/fix-kit` | Documentation-like column, neutral section links, copy tools in framed filenames, pale code in light mode and charcoal in dark. Actual bundled sources and finding-to-fix links remain. |
+| `/methodology` | A documentation header and neutral section links lead into the same prose, attack catalogue and grade rules. Tables adopt the shared header/rule density. |
 
-## Sources and validation
+## Sequence and acceptance
 
-- [Feedly Vulnerability Intel](https://feedly.com/new-features/posts/vulnerability-dashboard-real-time-cve-intelligence-tailored-to-your-stack-and-risk-criteria) informed named column headings and short state labels; skip analytics charts.
-- [Audit Logs UI](https://dribbble.com/shots/23296636-Audit-Logs-UI) informed stable row alignment and neutral table surfaces; skip its persistent sidebar.
-- [Cyberlock on Framer](https://www.framer.com/marketplace/templates/cyberlock/) informed a short security-category label and decisive opening; skip agency imagery and benefit modules.
-- See [reference notes](docs/design-references/reference-notes.md) for the current site audit, citations, and rejected directions. Evidence to capture: desktop 1440, tablet 768, mobile 390, both themes; first-read hero, data density, report evidence, keyboard, forms, read-only and stale states. No deployment is part of this redesign.
+1. Verify the sources and freeze this design before implementation. Compare the visual language, not Dub's content or exact pixels.
+2. Land the shared tokens, navigation and dashboard; review the first screen at 1440, 768 and 390. Extend the primitives across the other routes without introducing a second component system.
+3. Install at the workspace root, production-build the web app, typecheck root and app. Keep API plumbing, campaign controls, contract sources and build sync on their existing Next.js/TypeScript boundaries. Retain Tailwind and Lucide. Inter is the only new project dependency: a self-hosted sans avoids a remote build font fetch; no change to programming language, runtime or architecture.
+4. Compare real browser imagery to the references, test both themes across the route set, then verify zero POSTs on hosted Run, advancing no-store chain polls, matching dual hashes, inline form errors and source fidelity against existing recorded data. No new campaign, synthetic results, main merge or deployment. QA evidence will live in `design-qa-v4.md` and `demo/redesign-v4-shots/`.
