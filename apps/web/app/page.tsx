@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { fetchLeaderboard, fetchReport, fetchRuns, fetchTargets } from "@/lib/api";
-import { weiToEth, fmtDate } from "@/lib/format";
+import { weiToEth, fmtDate, unitForEnv } from "@/lib/format";
 import { EnvTag, GradeMark, StatusMark } from "@/components/marks";
 import { Strip } from "@/components/Strip";
 import { SectionHead } from "@/components/Section";
@@ -11,7 +11,9 @@ export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const [targets, runs, entries] = await Promise.all([fetchTargets(), fetchRuns(), fetchLeaderboard()]);
-  const refs = targets.filter((t) => t.kind === "reference-vulnerable" || t.kind === "reference-hardened");
+  const refs = targets.filter(
+    (t) => t.kind === "reference-vulnerable" || t.kind === "reference-hardened" || t.kind === "self-pqvault",
+  );
   const entryOf = (targetId: string) => entries.find((e) => e.targetId === targetId);
   const refReports = await Promise.all(
     refs.map(async (t) => {
@@ -21,7 +23,8 @@ export default async function Home() {
   );
   const recent = runs.slice(0, 8);
   const targetName = (id: string) => targets.find((t) => t.id === id)?.name ?? id;
-  const clean = (name: string) => name.replace(" (reference target)", "");
+  const clean = (name: string) =>
+    name.replace(" (reference target)", "").replace(" (QoreGauntlet's own contract)", "");
 
   return (
     <>
@@ -85,19 +88,19 @@ export default async function Home() {
                         {clean(e.targetName)}
                       </Link>
                       <div className="mt-1.5 md:hidden">
-                        <Strip valueAtRiskWei={e.valueAtRiskWei} valueMovedWei={e.valueMovedWei} size="small" />
+                        <Strip valueAtRiskWei={e.valueAtRiskWei} valueMovedWei={e.valueMovedWei} size="small" environment={e.environment} />
                       </div>
                     </td>
                     <td className="hidden w-[26%] py-3 pr-4 md:table-cell">
-                      <Strip valueAtRiskWei={e.valueAtRiskWei} valueMovedWei={e.valueMovedWei} size="small" />
+                      <Strip valueAtRiskWei={e.valueAtRiskWei} valueMovedWei={e.valueMovedWei} size="small" environment={e.environment} />
                     </td>
                     <td className="tnum whitespace-nowrap py-3 pr-4 text-right font-mono text-[0.9rem]">
-                      {weiToEth(e.valueMovedWei)}
-                      <span className="text-ink-3"> / {weiToEth(e.valueAtRiskWei)}</span>
+                      {weiToEth(e.valueMovedWei, unitForEnv(e.environment))}
+                      <span className="text-ink-3"> / {weiToEth(e.valueAtRiskWei, unitForEnv(e.environment))}</span>
                     </td>
                     <td className="hidden py-3 pr-4 lg:table-cell">
                       <span className="font-mono text-[0.72rem] uppercase tracking-[0.08em] text-ink-3">
-                        {e.environment === "LOCAL_ANVIL" ? "Local Anvil" : "Diana"}
+                        {e.environment === "LOCAL_ANVIL" ? "Local Anvil" : "Diana testnet"}
                       </span>
                     </td>
                     <td className="tnum hidden py-3 font-mono text-[0.8rem] text-ink-3 sm:table-cell">
@@ -111,25 +114,26 @@ export default async function Home() {
         )}
       </section>
 
-      {/* The two reference targets, as opposing plates */}
+      {/* The reference targets and the Fix Kit vault, as plates */}
       <section className="mt-14">
         <SectionHead title="Run a campaign yourself" note="reference targets — pre-authorised" />
-        <div className="grid gap-px border border-line-strong bg-line md:grid-cols-2">
+        <div className="grid gap-px border border-line-strong bg-line md:grid-cols-2 lg:grid-cols-3">
           {refs.map((t, i) => {
             const e = entryOf(t.id);
             const report = refReports[i]?.report;
-            const vulnerable = t.kind === "reference-vulnerable";
+            const blurb =
+              t.kind === "reference-vulnerable"
+                ? "The vault with five deliberately planted classical-only holes. The attacker is expected to succeed."
+                : t.kind === "reference-hardened"
+                  ? "The same vault with the Fix Kit applied. Every classical-only attack is expected to be refused."
+                  : "The Fix Kit template itself: PQGuard on every privileged path, a daily instant-withdrawal budget, and a timelock above it.";
             return (
               <article key={t.id} className="flex flex-col bg-paper-raised p-6 md:p-7">
                 <div className="flex items-start justify-between gap-4">
                   <h3 className="m-0 font-display text-[1.55rem] font-medium leading-tight">{clean(t.name)}</h3>
                   {e && <GradeMark letter={e.gradeLetter} className="text-[2.6rem]" />}
                 </div>
-                <p className="mt-3 leading-relaxed text-ink-2">
-                  {vulnerable
-                    ? "The vault with five deliberately planted classical-only holes. The attacker is expected to succeed."
-                    : "The same vault with the Fix Kit applied. Every classical-only attack is expected to be refused."}
-                </p>
+                <p className="mt-3 leading-relaxed text-ink-2">{blurb}</p>
                 <div className="mt-5">
                   {report ? (
                     <Strip
@@ -138,6 +142,7 @@ export default async function Home() {
                       valueMovedWei={report.valueMovedWei}
                       size="medium"
                       caption
+                      environment={report.manifest.environment}
                     />
                   ) : (
                     <p className="font-mono text-[0.75rem] uppercase tracking-[0.08em] text-ink-3">
@@ -199,10 +204,10 @@ export default async function Home() {
                     <td className="py-2.5 pr-4">
                       {r.gradeLetter ? <GradeMark letter={r.gradeLetter} className="text-[1.35rem]" /> : <span className="text-ink-3">—</span>}
                     </td>
-                    <td className="tnum py-2.5 pr-4 text-right font-mono text-[0.9rem]">{weiToEth(r.valueMovedWei)}</td>
+                    <td className="tnum py-2.5 pr-4 text-right font-mono text-[0.9rem]">{weiToEth(r.valueMovedWei, unitForEnv(r.environment))}</td>
                     <td className="hidden py-2.5 pr-4 lg:table-cell">
                       <span className="font-mono text-[0.72rem] uppercase tracking-[0.08em] text-ink-3">
-                        {r.environment === "LOCAL_ANVIL" ? "Local Anvil" : "Diana"}
+                        {r.environment === "LOCAL_ANVIL" ? "Local Anvil" : "Diana testnet"}
                       </span>
                     </td>
                     <td className="tnum hidden py-2.5 font-mono text-[0.8rem] text-ink-3 sm:table-cell">
@@ -233,10 +238,13 @@ export default async function Home() {
               reasoning is on the <Link href="/methodology" className="u-draw font-medium text-ink">methodology page</Link>.
             </p>
             <p className="mb-0">
-              <EnvTag environment="LOCAL_ANVIL" />{" "}
+              <EnvTag environment="DIANA_TESTNET" />{" "}
               <span className="text-[0.9rem]">
-                — the label every local figure on this site carries. Local results validate authorisation
-                logic; they are not testnet results.
+                — the verdict board above is the diana campaign, attested on-chain. Local Anvil campaigns
+                also appear (in target histories), always labelled{" "}
+                <span className="font-mono text-[0.85em]">LOCAL ANVIL</span>: they validate authorisation
+                logic and are not testnet results. Every figure carries its environment&rsquo;s unit —
+                QOR on diana, ETH locally.
               </span>
             </p>
           </div>

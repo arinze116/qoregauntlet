@@ -99,3 +99,49 @@ fixed there (the ledger's first catch — see the gate record).
 | 43 | v1 deployment | On-chain as labelled history (blocks 11096649–11096653); carried the 4,595-byte bug; **no v1 run attested** | README, PITCH, DEPLOYMENT | `state.json` v1 record; DEPLOYMENT finding 1 |
 | 44 | Hosted API | Serving deployment of seeded/recorded runs; new campaigns need the local runner | README, PITCH, DEPLOYMENT | DEPLOYMENT "Live demo" caveat; API store design |
 | 45 | Local results | Anvil + MockPQC; validate authorisation logic, not ML-DSA cryptography | README, PITCH, VERIFICATION, web UI labels | Engine/store environment fields (`LOCAL_ANVIL`, chain 31337) |
+
+## Per-run outcome counts (audit recount, 2026-12-01)
+
+Added at the cold-audit fix pass. Every run served by the API is listed with the
+outcome counts recounted from its own recorded `results` array — the same array
+its run page renders in both the header (Strip caption) and the attack table.
+Header and table were re-verified equal for all 13 runs against the live build
+before this section was written. Counts are SUCCEEDED / REFUSED / NOT_APPLICABLE
+of the 12-attack catalogue.
+
+| Run (store ID) | Target | Env | Grade | Counts S/R/NA | Source of truth |
+| --- | --- | --- | --- | --- | --- |
+| `89259471-3742-4802-a7dd-be7a1482b6fa` | VulnerableVault | LOCAL_ANVIL | F | 5 / 1 / 6 | `apps/api/data/store.json` report |
+| `f1b96c1f-343e-4c83-9c6f-d79946af479d` | HardenedVault | LOCAL_ANVIL | A | 0 / 6 / 6 | Store report — **superseded scan**: this run's surface was scanned from the empty `HardenedVault.sol` subclass alone, producing false UNGUARDED findings; its outcome counts and grade are unaffected. Corrected re-scan: run `4eaf3f99` below |
+| `5e458e8a-a617-492f-ac4b-3ff2e812a56c` | VulnerableVault | LOCAL_ANVIL | F | 5 / 1 / 6 | Store report |
+| `51f188ba-2732-49d5-b80e-c932ae0c8497` | VerdictRegistry | LOCAL_ANVIL | A | 0 / 4 / 8 | Store report (row 17) |
+| `8f47c822-1b66-4bbe-8bbd-eeab13c89df8` | PQVault | LOCAL_ANVIL | A | 0 / 6 / 6 | Store report (row 17) |
+| `4eaf3f99-29f0-4365-bc26-39cabcb5f4d7` | HardenedVault | LOCAL_ANVIL | A | 0 / 6 / 6 | Store report — corrected scan over the full source set (HardenedVault + PQVault + PQGuard): **0 findings**, all privileged functions PQ_GATED |
+| `efcd74bf` (fresh local) | VulnerableVault | LOCAL_ANVIL | F | 5 / 1 / 6 | Store report, regenerated 2026-12-01 with the fixed scanner |
+| `aff00636` (fresh local) | VerdictRegistry | LOCAL_ANVIL | A | 0 / 4 / 8 | Store report, regenerated 2026-12-01: `recordRun` plans A1/A6/A7/A8, `attest` plans A6/A7/A8, both PQ_GATED |
+| `bebaff3f` (fresh local) | PQVault | LOCAL_ANVIL | A | 0 / 6 / 6 | Store report, regenerated 2026-12-01 with the fixed scanner |
+| `0054e0ed-42eb-4f5d-9de2-acc6d4b1f464` | VulnerableVault | DIANA_TESTNET | F | 5 / 3 / 4 | `scripts/testnet/reports/vulnerable.json`; on-chain run `0x5355eeed…`; report hash asserted equal to the attested hash at seed |
+| `0150ab92-b934-46d9-be0c-3a4cecef8604` | HardenedVault | DIANA_TESTNET | A | 0 / 7 / 5 | `reports/hardened.json`; on-chain run `0x03611bc6…`; hash asserted at seed |
+| `e35dc505-e3cc-414d-9500-0982f1c04817` | PQVault | DIANA_TESTNET | A | 0 / 7 / 5 | `reports/pqvault.json`; on-chain run `0x8150d1a8…`; hash asserted at seed |
+| `3b7aa9b0-70c5-4855-b564-4e789cbdc54c` | VerdictRegistry | DIANA_TESTNET | A | 0 / 5 / 7 | `reports/registry.json`; on-chain run `0x43c35f36…`; hash asserted at seed |
+
+## Addendum — re-audit fix round (2026-12-01)
+
+| # | Claim | Value | Cited in | Source of truth |
+| --- | --- | --- | --- | --- |
+| 46 | Explorer-displayed (native) hashes of the attestation transactions | VV recordRun `7F73975A…` / attest `6B22757F…`; HV recordRun `6D585EF5…` / attest `FF50782D…`; PQV recordRun `CA9802E5…` / attest `801A507E…`; VR recordRun `77470298…` / attest `7579A3B6…` | Web run pages (attestation block, beside the EVM hashes of row 28) | Chain REST query `cosmos/tx/v1beta1/txs?query=ethereum_tx.ethereumTxHash='0x…'` against `api-testnet.qore.host` (2026-12-01) — the same lookup the explorer itself performs; recorded in `scripts/testnet/state.json` attestations and carried into the store by `seedDiana` |
+| 47 | Hosted campaign execution | The hosted API is **read-only for campaigns**, enforced at the source: it advertises `campaigns: "read-only"` at `GET /api/v1/capabilities` and refuses run creation with `403 campaigns-read-only`, creating nothing; the hosted site's Run campaign button presents the explanation panel before any action (extends row 44 from design intent to enforcement) | Web target pages, API | `apps/api/src/server.ts` capability mode (hosted entry passes `read-only`; local/self-hosted defaults to enabled via persistent store); API suite covers both modes |
+
+Notes on the recount:
+
+- The pre-fix site showed diana counts in prose beside local counts in tables
+  (the audit's C2/C4 contradiction). The canonical board is now the attested
+  diana campaign; local runs remain reachable, each labelled LOCAL ANVIL with
+  ETH units, diana runs labelled DIANA TESTNET with QOR units.
+- Recorded historical reports keep their original surface data, including the
+  duplicated `S2` rule firings in the diana VulnerableVault surface (five
+  firings on `withdrawWithPQ`): those reports are hash-committed on-chain and
+  are not rewritten. The scanner no longer duplicates rule IDs (deduplicated
+  at source), and each run page's surface map now carries an "Executed in
+  this run" column read from the same run's results, so planned-vs-executed
+  can be checked line by line without altering attested artefacts.

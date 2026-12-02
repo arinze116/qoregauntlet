@@ -42,6 +42,25 @@ export type RunStatus =
   | "queued" | "scanning" | "attacking" | "scoring" | "recording"
   | "attested" | "completed" | "failed";
 
+/** On-chain attestation of a run in the VerdictRegistry (diana only).
+ *  Every field is independently checkable on-chain / in the explorer. */
+export interface RunAttestation {
+  /** VerdictRegistry contract address. */
+  registry: string;
+  /** keccak256(reportHash) — the run's ID inside the registry. */
+  registryRunId: string;
+  /** recordRun transaction hash. */
+  recordTx: string;
+  /** attest transaction hash (the ML-DSA-87 attestation). */
+  attestTx: string;
+  /** Native (Cosmos) hash of the recordRun transaction — the form the
+   *  block explorer prints at the top of its transaction page. The same
+   *  transaction as recordTx, which is its EVM-lane hash. */
+  recordTxNative?: string;
+  /** Native (Cosmos) hash of the attest transaction. */
+  attestTxNative?: string;
+}
+
 export interface Run {
   id: string;
   targetId: string;
@@ -53,6 +72,7 @@ export interface Run {
   valueMovedWei?: string;
   reportHash?: string;
   registryTx?: string;
+  attestation?: RunAttestation;
   error?: string;
   createdAt: string;
   finishedAt?: string;
@@ -99,6 +119,14 @@ export class JsonStore {
   async createTarget(input: Omit<Target, "id" | "createdAt">): Promise<Target> {
     const target: Target = { ...input, id: randomUUID(), createdAt: new Date().toISOString() };
     this.db.targets.push(target);
+    await this.persist();
+    return target;
+  }
+
+  async updateTarget(id: string, patch: Partial<Target>): Promise<Target> {
+    const target = this.getTarget(id);
+    if (!target) throw new Error(`target ${id} not found`);
+    Object.assign(target, patch);
     await this.persist();
     return target;
   }
@@ -157,5 +185,16 @@ export class JsonStore {
 
   latestCompletedRun(targetId: string): Run | undefined {
     return this.listRuns(targetId).find((r) => r.status === "completed" || r.status === "attested");
+  }
+
+  /**
+   * The run a headline surface (leaderboard, verdict board, target head)
+   * should present: the latest ATTESTED run when the target has one —
+   * an on-chain diana verdict outranks a later local rehearsal — else
+   * the latest completed run. Full history stays available per target.
+   */
+  latestPublishedRun(targetId: string): Run | undefined {
+    const runs = this.listRuns(targetId);
+    return runs.find((r) => r.status === "attested") ?? runs.find((r) => r.status === "completed");
   }
 }

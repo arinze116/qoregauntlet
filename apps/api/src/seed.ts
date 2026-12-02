@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { JsonStore } from "./store.js";
 import { CampaignWorker, repoRoot } from "./worker.js";
+import { seedDianaCampaign } from "./seedDiana.js";
 
 /**
  * Seed (design.md §9, SPEC §11): register the two reference targets and
@@ -49,6 +50,10 @@ async function main(): Promise<void> {
       console.log(`seed: ${target.name} already has a completed run, skipping`);
     }
   }
+
+  // The headline campaign: the real diana testnet runs, attested
+  // on-chain (hashes asserted against the registry records at seed).
+  await seedDianaCampaign(store);
 }
 
 main().catch((err) => {

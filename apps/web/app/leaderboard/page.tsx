@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { fetchLeaderboard } from "@/lib/api";
-import { weiToEth, fmtDate } from "@/lib/format";
+import { weiToEth, fmtDate, unitForEnv } from "@/lib/format";
 import { GradeMark } from "@/components/marks";
 import { Strip } from "@/components/Strip";
 import { SectionHead } from "@/components/Section";
@@ -54,18 +54,31 @@ export default async function Leaderboard() {
                       <Link href={`/runs/${e.runId}`} className="u-draw font-medium text-ink">
                         {clean(e.targetName)}
                       </Link>
+                      {e.kind === "self-registry" && (
+                        <span className="mt-1 block max-w-[36ch] text-[0.8125rem] leading-relaxed text-ink-2">
+                          Self-attack record: QoreGauntlet ran the full catalogue against its own verdict
+                          registry. The registry holds no funds — 0 at risk — so its grade measures refusal
+                          behaviour only.
+                        </span>
+                      )}
+                      {e.kind === "self-pqvault" && (
+                        <span className="mt-1 block max-w-[36ch] text-[0.8125rem] leading-relaxed text-ink-2">
+                          Self-attack record: the Fix Kit&rsquo;s own template vault, attacked with the same
+                          catalogue as any target.
+                        </span>
+                      )}
                       <div className="mt-1.5 md:hidden">
-                        <Strip valueAtRiskWei={e.valueAtRiskWei} valueMovedWei={e.valueMovedWei} size="small" />
+                        <Strip valueAtRiskWei={e.valueAtRiskWei} valueMovedWei={e.valueMovedWei} size="small" environment={e.environment} />
                       </div>
                     </td>
                     <td className="hidden w-[24%] py-3 pr-4 md:table-cell">
-                      <Strip valueAtRiskWei={e.valueAtRiskWei} valueMovedWei={e.valueMovedWei} size="small" />
+                      <Strip valueAtRiskWei={e.valueAtRiskWei} valueMovedWei={e.valueMovedWei} size="small" environment={e.environment} />
                     </td>
-                    <td className="tnum py-3 pr-4 text-right font-mono text-[0.9rem]">{weiToEth(e.valueAtRiskWei)}</td>
-                    <td className="tnum py-3 pr-4 text-right font-mono text-[0.9rem]">{weiToEth(e.valueMovedWei)}</td>
+                    <td className="tnum py-3 pr-4 text-right font-mono text-[0.9rem]">{weiToEth(e.valueAtRiskWei, unitForEnv(e.environment))}</td>
+                    <td className="tnum py-3 pr-4 text-right font-mono text-[0.9rem]">{weiToEth(e.valueMovedWei, unitForEnv(e.environment))}</td>
                     <td className="hidden py-3 pr-4 lg:table-cell">
                       <span className="font-mono text-[0.72rem] uppercase tracking-[0.08em] text-ink-3">
-                        {e.environment === "LOCAL_ANVIL" ? "Local Anvil" : "Diana"}
+                        {e.environment === "LOCAL_ANVIL" ? "Local Anvil" : "Diana testnet"}
                       </span>
                     </td>
                     <td className="tnum hidden py-3 font-mono text-[0.8rem] text-ink-3 sm:table-cell">
@@ -78,8 +91,10 @@ export default async function Leaderboard() {
           </div>
         )}
         <p className="mt-6 max-w-[68ch] leading-relaxed text-ink-2">
-          Local Anvil entries are local results: they validate authorisation logic and value flow on a local
-          chain. They are not testnet results and are never presented as such.
+          Ranking rule: grade first (A before F), then value moved (ascending), then value at risk
+          (descending), then name. Each entry is the target&rsquo;s latest attested campaign; where a
+          target has no attested run, its latest completed local run is shown and labelled Local Anvil —
+          a local result, never a testnet result.
         </p>
       </section>
     </>

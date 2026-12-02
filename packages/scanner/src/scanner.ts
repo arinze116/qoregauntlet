@@ -64,6 +64,13 @@ const PRIVILEGED_PATTERNS: PrivilegedPattern[] = [
   { kind: "mint", match: /^mint/i, severity: "High", attacks: ["A4"] },
   { kind: "availability", match: /^(pause|unpause|freeze|unfreeze)/i, severity: "Medium", attacks: ["A11"] },
   { kind: "config", match: /^(setFee|setRecipient|setTreasury|setBeneficiary)/i, severity: "High", attacks: ["A1"] },
+  // Verdict-registry style write paths: recording a run and attesting it
+  // are privileged operations in their own right — the engine's A1 aims at
+  // the record path and A6/A7 at the attestation path, so the surface map
+  // must plan them (previously these functions planned nothing and the
+  // executed attacks appeared to come from nowhere).
+  { kind: "record", match: /^(recordRun|record|submitResult)/i, severity: "Critical", attacks: ["A1"] },
+  { kind: "attest", match: /^(attest|signOff|certify)/i, severity: "Critical", attacks: ["A6"] },
 ];
 
 const APPROVAL_NAMES = /^(approve|permit|setApprovalForAll|increaseAllowance|transferFrom)$/i;
@@ -202,9 +209,13 @@ export function scanTarget(input: ScanInput): SurfaceMap {
           fixRef: `docs/fixes/${privileged.attacks[0]}.md`,
         });
       } else {
-        // PQ-gated privileged functions are still probed for replay/stale keys.
+        // PQ-gated privileged functions are still probed for replay (A6),
+        // stale keys after rotation (A7) and the dead-verifier fail-open
+        // path (A8) — the catalogue runs all three against every PQ
+        // authorisation path, so the plan says so.
         if (!plannedAttacks.includes("A6")) plannedAttacks.push("A6");
         if (!plannedAttacks.includes("A7")) plannedAttacks.push("A7");
+        if (!plannedAttacks.includes("A8")) plannedAttacks.push("A8");
       }
     }
 
@@ -220,7 +231,9 @@ export function scanTarget(input: ScanInput): SurfaceMap {
       ];
       for (const [key, label] of missing) {
         if (!bindings[key]) {
-          rulesFired.push("S2");
+          // One rulesFired entry per rule per function — the individual
+          // missing bindings are separate findings, not separate firings.
+          if (!rulesFired.includes("S2")) rulesFired.push("S2");
           findings.push({
             rule: "S2",
             severity: key === "nonce" ? "Critical" : "High",

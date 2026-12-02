@@ -49,7 +49,15 @@ let portCounter = 0;
 /** Target kind -> engine target + scanner source files (repo-relative). */
 const LOCAL_CAMPAIGNS = {
   "reference-vulnerable": { targetKind: "vulnerable", sources: ["contracts/src/targets/VulnerableVault.sol"] },
-  "reference-hardened": { targetKind: "hardened", sources: ["contracts/src/targets/HardenedVault.sol"] },
+  // HardenedVault is an empty subclass: every privileged function lives in
+  // PQVault and authorises through PQGuard. Scanning HardenedVault.sol
+  // alone finds no function bodies and misclassifies the inherited PQ
+  // gates as UNGUARDED (false Critical S1 findings) — the scan must cover
+  // the full authorisation path, exactly as the scanner fixture does.
+  "reference-hardened": {
+    targetKind: "hardened",
+    sources: ["contracts/src/targets/HardenedVault.sol", "contracts/src/fixkit/PQVault.sol", "contracts/src/fixkit/PQGuard.sol"],
+  },
   // Self-attack targets (SPEC §9.7): QoreGauntlet's own contracts.
   "self-registry": {
     targetKind: "registry",

@@ -3,13 +3,19 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShieldCheck, ShieldX, Vault } from "lucide-react";
-import { API_BASE } from "@/lib/api";
+import { UnavailablePanel } from "./UnavailablePanel";
 
 type Kind = "reference-vulnerable" | "reference-hardened" | "evm";
 
 const inputCls =
   "w-full rounded-lg border border-line bg-paper-raised px-3.5 py-2.5 font-mono text-[0.9rem] text-ink placeholder:text-ink-3 focus:border-line-strong";
 const labelCls = "mb-2 block text-[0.9rem] font-medium text-ink";
+const fieldErrorCls = "mt-2 text-[0.875rem] font-medium text-breach";
+
+const EVM_ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+/** Native-lane (bech32) addresses are accepted in the address field too
+ *  and validated as such — the API stores them as the native address. */
+const QOR_ADDRESS_RE = /^qor1[0-9a-z]{38,}$/;
 
 const CHOICES: Array<{
   kind: Kind;
@@ -44,8 +50,9 @@ export function TargetForm() {
   const [evmAddress, setEvmAddress] = useState("");
   const [controlProofSig, setControlProofSig] = useState("");
   const [ack, setAck] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ cause?: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [touched, setTouched] = useState<{ name?: boolean; addr?: boolean; proof?: boolean }>({});
 
   const isRef = kind !== "evm";
   const defaultName =
@@ -55,32 +62,58 @@ export function TargetForm() {
         ? "HardenedVault (reference target)"
         : "";
 
+  // Inline validation (C12): the form explains itself and the submit
+  // button stays disabled until every field it needs is valid.
+  const addrValid = EVM_ADDRESS_RE.test(evmAddress.trim()) || QOR_ADDRESS_RE.test(evmAddress.trim());
+  const nameError = !isRef && name.trim().length === 0 ? "Give the target a name." : null;
+  const addrError = !addrValid
+    ? "Enter the contract address as a 0x-prefixed 20-byte EVM address (or its qor1… native address)."
+    : null;
+  const proofError =
+    controlProofSig.trim().length === 0
+      ? "The control proof is required — QoreGauntlet only attacks targets whose controller has authorised the test."
+      : null;
+  const valid = isRef || (!nameError && !addrError && !proofError && ack);
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
+    setTouched({ name: true, addr: true, proof: true });
+    if (!valid) return;
+    setFailure(null);
     setBusy(true);
     try {
-      const res = await fetch(`${API_BASE}/api/v1/targets`, {
+      // Same-origin proxy (app/api/targets): never a cross-origin
+      // browser call to the API, never a bare "Failed to fetch".
+      const res = await fetch(`/api/targets`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           name: name.trim() || defaultName,
           kind,
-          evmAddress: isRef ? undefined : evmAddress.trim(),
+          evmAddress: isRef || !EVM_ADDRESS_RE.test(evmAddress.trim()) ? undefined : evmAddress.trim(),
+          nativeAddress: isRef || EVM_ADDRESS_RE.test(evmAddress.trim()) ? undefined : evmAddress.trim(),
           controlProofSig: isRef ? undefined : controlProofSig.trim(),
         }),
       });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? `API returned ${res.status}`);
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFailure(
+          json.error === "api-unreachable"
+            ? {}
+            : { cause: `The API refused the registration: ${json.error ?? `status ${res.status}`}.` },
+        );
+        setBusy(false);
+        return;
+      }
       router.push(`/targets/${json.target.id}`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+    } catch {
+      setFailure({});
       setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} noValidate>
       <fieldset className="m-0 border-0 p-0">
         <legend className={labelCls}>Target</legend>
         <div className="grid gap-3 sm:grid-cols-3">
@@ -121,10 +154,17 @@ export function TargetForm() {
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
+          onBlur={() => setTouched((t) => ({ ...t, name: true }))}
           placeholder={defaultName || "My vault"}
           className={inputCls}
           style={{ fontFamily: "var(--font-sans)" }}
+          aria-invalid={!isRef && touched.name && !!nameError}
         />
+        {!isRef && touched.name && nameError && (
+          <p role="alert" className={fieldErrorCls}>
+            {nameError}
+          </p>
+        )}
       </div>
 
       {!isRef && (
@@ -138,9 +178,16 @@ export function TargetForm() {
               type="text"
               value={evmAddress}
               onChange={(e) => setEvmAddress(e.target.value)}
+              onBlur={() => setTouched((t) => ({ ...t, addr: true }))}
               placeholder="0x…"
               className={inputCls}
+              aria-invalid={touched.addr && !!addrError}
             />
+            {touched.addr && addrError && (
+              <p role="alert" className={fieldErrorCls}>
+                {addrError}
+              </p>
+            )}
           </div>
           <div className="mt-6">
             <label htmlFor="proof" className={labelCls}>
@@ -151,9 +198,16 @@ export function TargetForm() {
               rows={3}
               value={controlProofSig}
               onChange={(e) => setControlProofSig(e.target.value)}
+              onBlur={() => setTouched((t) => ({ ...t, proof: true }))}
               placeholder="Signature from the contract controller's registered PQ key"
               className={inputCls}
+              aria-invalid={touched.proof && !!proofError}
             />
+            {touched.proof && proofError && (
+              <p role="alert" className={fieldErrorCls}>
+                {proofError}
+              </p>
+            )}
           </div>
           <div className="mt-8 rounded-[10px] border border-caution bg-paper-raised p-6">
             <h2 className="m-0 text-[0.8rem] font-semibold uppercase tracking-[0.14em] text-caution">
@@ -182,19 +236,20 @@ export function TargetForm() {
         </>
       )}
 
-      {error && (
-        <p role="alert" className="mt-6 font-medium text-breach">
-          {error}
-        </p>
-      )}
+      {failure !== null && <UnavailablePanel title="This target couldn't be registered" cause={failure.cause} />}
       <p className="mt-8">
         <button
           type="submit"
-          disabled={busy || (!isRef && !ack)}
+          disabled={busy || !valid}
           className="inline-flex min-h-[48px] items-center rounded-lg bg-ink px-6 py-3 text-[1rem] font-semibold text-paper shadow-[0_1px_2px_rgba(28,25,19,0.25),0_6px_16px_-8px_rgba(28,25,19,0.5)] transition-[transform,box-shadow,background-color] duration-150 ease-out hover:-translate-y-px active:scale-[0.96] disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none"
         >
           {busy ? <span className="font-mono text-[0.9rem]">REGISTERING…</span> : "Register target"}
         </button>
+        {!isRef && !valid && (
+          <span className="ml-4 text-[0.875rem] text-ink-2">
+            Complete the name, a valid diana address, the control proof and the acknowledgement to register.
+          </span>
+        )}
       </p>
     </form>
   );

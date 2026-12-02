@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { fetchReport, fetchTarget } from "@/lib/api";
-import { weiToEth, fmtDate } from "@/lib/format";
+import { fetchCapabilities, fetchReport, fetchTarget } from "@/lib/api";
+import { weiToEth, fmtDate, unitForEnv } from "@/lib/format";
 import { GradeMark, StatusMark, gradeClass } from "@/components/marks";
 import { Strip } from "@/components/Strip";
 import { SectionHead } from "@/components/Section";
@@ -24,7 +24,15 @@ export default async function TargetPage({ params }: { params: { id: string } })
   const data = await fetchTarget(params.id);
   if (!data) notFound();
   const { target, runs } = data;
-  const latest = runs.find((r) => r.status === "completed" || r.status === "attested");
+  // Asked before the action is offered: a read-only API (the hosted
+  // deployment) cannot persist a new run, so its button explains that
+  // instead of starting one that would vanish.
+  const capabilities = await fetchCapabilities();
+  const campaignsReadOnly = capabilities?.campaigns === "read-only";
+  // Headline run: the attested diana campaign when one exists (an
+  // on-chain verdict outranks a later local rehearsal); the full
+  // history, local runs included, is listed below.
+  const latest = runs.find((r) => r.status === "attested") ?? runs.find((r) => r.status === "completed");
   const latestReport = latest ? await fetchReport(latest.id) : null;
   const surface = latestReport?.report.surface;
   const cleanName = target.name.replace(" (reference target)", "");
@@ -101,19 +109,20 @@ export default async function TargetPage({ params }: { params: { id: string } })
               valueMovedWei={latestReport.report.valueMovedWei}
               size="medium"
               caption
+              environment={latestReport.report.manifest.environment}
             />
           </div>
         )}
 
         <div className="mt-8">
-          <RunCampaignButton targetId={target.id} kind={target.kind} />
+          <RunCampaignButton targetId={target.id} kind={target.kind} campaignsReadOnly={campaignsReadOnly} />
         </div>
       </section>
 
       {surface && (
         <section className="mt-14">
-          <SectionHead title="Surface map" note="from the latest completed campaign" />
-          <SurfaceTable entries={surface.entries} />
+          <SectionHead title="Surface map" note="from the headline campaign above" />
+          <SurfaceTable entries={surface.entries} results={latestReport?.report.results} />
         </section>
       )}
 
@@ -150,8 +159,8 @@ export default async function TargetPage({ params }: { params: { id: string } })
                     <td className="py-2.5 pr-4">
                       {r.gradeLetter ? <GradeMark letter={r.gradeLetter} className="text-[1.35rem]" /> : <span className="text-ink-3">—</span>}
                     </td>
-                    <td className="tnum py-2.5 pr-4 text-right font-mono text-[0.9rem]">{weiToEth(r.valueAtRiskWei)}</td>
-                    <td className="tnum py-2.5 pr-4 text-right font-mono text-[0.9rem]">{weiToEth(r.valueMovedWei)}</td>
+                    <td className="tnum py-2.5 pr-4 text-right font-mono text-[0.9rem]">{weiToEth(r.valueAtRiskWei, unitForEnv(r.environment))}</td>
+                    <td className="tnum py-2.5 pr-4 text-right font-mono text-[0.9rem]">{weiToEth(r.valueMovedWei, unitForEnv(r.environment))}</td>
                     <td className="hidden py-2.5 pr-4 lg:table-cell">
                       <span className="font-mono text-[0.72rem] uppercase tracking-[0.08em] text-ink-3">
                         {r.environment === "LOCAL_ANVIL" ? "Local Anvil" : "Diana"}

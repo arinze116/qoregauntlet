@@ -1,4 +1,4 @@
-import { weiToEth } from "@/lib/format";
+import { unitForEnv, weiToEth } from "@/lib/format";
 
 export interface StripResult {
   attackId: string;
@@ -32,6 +32,7 @@ export function Strip({
   caption = false,
   linkTicks = false,
   onPlate = false,
+  environment,
 }: {
   results?: StripResult[];
   valueAtRiskWei?: string;
@@ -40,7 +41,9 @@ export function Strip({
   caption?: boolean;
   linkTicks?: boolean;
   onPlate?: boolean;
+  environment?: string;
 }) {
+  const unit = unitForEnv(environment);
   const risk = valueAtRiskWei ? BigInt(valueAtRiskWei) : 0n;
   const moved = valueMovedWei ? BigInt(valueMovedWei) : 0n;
   const pct = risk > 0n ? Number((moved * 10000n) / risk) / 100 : 0;
@@ -49,9 +52,47 @@ export function Strip({
   const refused = results?.filter((r) => r.status === "REFUSED").length;
   const na = results?.filter((r) => r.status === "NOT_APPLICABLE").length;
 
+  // A target that holds no funds (e.g. the VerdictRegistry) has no
+  // value-at-risk scale to draw: a full-length track would invent one.
+  // Render the outcome ticks on a hairline and say what the grade means.
+  if (risk === 0n) {
+    return (
+      <figure className="m-0">
+        <div className={`relative ${s.gap}`} role="img" aria-label="No value at risk: this target holds no funds">
+          <div className={`relative w-full border-t ${onPlate ? "border-white/25" : "border-line-strong"}`} style={{ height: 0 }}>
+            {results?.map((r, i) => {
+              const left = `${((i + 0.5) / results.length) * 100}%`;
+              const cls =
+                onPlate && r.status === "NOT_APPLICABLE" ? "bg-white/40" : (TICK_CLASS[r.status] ?? "bg-caution");
+              return (
+                <span
+                  key={r.attackId}
+                  className="absolute top-0 block"
+                  style={{ left, transform: "translate(-50%, -50%)" }}
+                  title={`${r.attackId} — ${r.status.replace(/_/g, " ")}`}
+                >
+                  <span className={`block w-[2px] ${s.tick} ${cls}`} />
+                </span>
+              );
+            })}
+          </div>
+        </div>
+        <figcaption className={`tnum mt-1.5 font-mono text-[0.75rem] ${onPlate ? "text-plate-ink/60" : "text-ink-2"}`}>
+          No value at risk — this target holds no funds; the grade reflects refusal behaviour only
+          {results && (
+            <>
+              {" · "}
+              {succeeded} of {results.length} attacks succeeded · {refused} refused · {na} not applicable
+            </>
+          )}
+        </figcaption>
+      </figure>
+    );
+  }
+
   return (
     <figure className="m-0">
-      <div className={`relative ${s.gap}`} role="img" aria-label={`Value moved: ${weiToEth(valueMovedWei)} of ${weiToEth(valueAtRiskWei)} at risk`}>
+      <div className={`relative ${s.gap}`} role="img" aria-label={`Value moved: ${weiToEth(valueMovedWei, unit)} of ${weiToEth(valueAtRiskWei, unit)} at risk`}>
         <div
           className={`relative w-full ${s.track} ${
             onPlate ? (moved > 0n ? "bg-breach/25" : "bg-white/15") : moved > 0n ? "bg-breach/10" : "bg-line/60"
@@ -93,7 +134,7 @@ export function Strip({
       </div>
       {caption && (
         <figcaption className={`tnum mt-1.5 font-mono text-[0.75rem] ${onPlate ? "text-plate-ink/60" : "text-ink-2"}`}>
-          {weiToEth(valueMovedWei)} moved of {weiToEth(valueAtRiskWei)} at risk
+          {weiToEth(valueMovedWei, unit)} moved of {weiToEth(valueAtRiskWei, unit)} at risk
           {results && (
             <>
               {" · "}

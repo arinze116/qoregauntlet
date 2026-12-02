@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import type { Finding } from "@qoregauntlet/shared";
 import { fetchReport, fetchRun, fetchTarget } from "@/lib/api";
-import { weiToEth, truncMiddle } from "@/lib/format";
+import { weiToEth, truncMiddle, unitForEnv, explorerTx, explorerTxNative, explorerAddress } from "@/lib/format";
 import { EnvTag, GradeMark, StatusMark } from "@/components/marks";
 import { Strip } from "@/components/Strip";
 import { SectionHead } from "@/components/Section";
@@ -78,11 +78,55 @@ export default async function RunPage({ params }: { params: { id: string } }) {
   if (!reportData) notFound();
   const { report, reportHash } = reportData;
   const m = report.manifest;
+  const unit = unitForEnv(m.environment);
   const movedPositive = report.valueMovedWei !== "0";
+  const attestation = run.attestation ?? reportData.run.attestation;
 
   const findings: Finding[] = [...report.surface.findings].sort(
     (a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity],
   );
+
+  // A superseded scan can classify a function UNGUARDED while this
+  // run's own attacks on it were REFUSED — the visible contradiction a
+  // reader hits when the same functions are PQ GATED in the corrected
+  // scan. Where that pattern is present in the data, name its cause at
+  // the surface map itself: the scan behind this report read an
+  // incomplete source set, and a later scan of the same target over the
+  // full source set classifies the same functions PQ GATED.
+  const contradicted = report.surface.entries.filter(
+    (e) =>
+      e.classification === "UNGUARDED" &&
+      report.results.some((r) => r.status === "REFUSED" && r.targetFunction.startsWith(`${e.name}(`)),
+  );
+  let surfaceNote: string | undefined;
+  if (contradicted.length > 0 && targetData) {
+    const later = targetData.runs
+      .filter(
+        (r) =>
+          r.id !== run.id &&
+          r.environment === run.environment &&
+          (r.status === "completed" || r.status === "attested") &&
+          r.createdAt > run.createdAt,
+      )
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))[0];
+    const laterReport = later ? await fetchReport(later.id) : null;
+    const correctedNames = laterReport
+      ? contradicted
+          .filter((e) =>
+            laterReport.report.surface.entries.some((x) => x.name === e.name && x.classification === "PQ_GATED"),
+          )
+          .map((e) => e.name)
+      : [];
+    if (later && correctedNames.length > 0) {
+      surfaceNote =
+        `This map is the historical record of a superseded scan. That scan read an incomplete source ` +
+        `set — the target's own file alone, without the inherited PQVault / PQGuard sources where ` +
+        `these functions actually live — so ${correctedNames.join(", ")} were classified UNGUARDED. ` +
+        `The attack log above shows the attacks on them REFUSED, and the corrected scan (local run ` +
+        `${later.id.slice(0, 8)}) classifies the same functions PQ GATED. The classifications below ` +
+        `are kept unedited; the runtime outcomes are the deciding record.`;
+    }
+  }
   const hashesFor = (finding: Finding): string[] =>
     report.results.filter((r) => finding.attackIds.includes(r.attackId)).flatMap((r) => r.txHashes);
 
@@ -111,7 +155,7 @@ export default async function RunPage({ params }: { params: { id: string } }) {
             </div>
             <div>
               <div className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-plate-ink/50">Value at risk</div>
-              <div className="tnum mt-1 font-mono text-[1.7rem] leading-none">{weiToEth(report.valueAtRiskWei)}</div>
+              <div className="tnum mt-1 font-mono text-[1.7rem] leading-none">{weiToEth(report.valueAtRiskWei, unit)}</div>
               <div className="tnum mt-1.5 font-mono text-[0.72rem] text-plate-ink/45">{report.valueAtRiskWei} wei</div>
             </div>
             <div>
@@ -121,7 +165,7 @@ export default async function RunPage({ params }: { params: { id: string } }) {
               <div
                 className={`tnum mt-1 font-mono text-[1.7rem] leading-none ${movedPositive ? "text-[#e5604d]" : "text-[#3fa97c]"}`}
               >
-                {weiToEth(report.valueMovedWei)}
+                {weiToEth(report.valueMovedWei, unit)}
               </div>
               <div className="tnum mt-1.5 font-mono text-[0.72rem] text-plate-ink/45">{report.valueMovedWei} wei</div>
             </div>
@@ -135,6 +179,7 @@ export default async function RunPage({ params }: { params: { id: string } }) {
               caption
               linkTicks
               onPlate
+              environment={m.environment}
             />
           </div>
         </div>
@@ -196,7 +241,7 @@ export default async function RunPage({ params }: { params: { id: string } }) {
                   <td className="py-2.5 pr-4">
                     <StatusMark status={r.status} />
                   </td>
-                  <td className="tnum py-2.5 pr-4 text-right font-mono text-[0.9rem]">{weiToEth(r.valueMovedWei)}</td>
+                  <td className="tnum py-2.5 pr-4 text-right font-mono text-[0.9rem]">{weiToEth(r.valueMovedWei, unit)}</td>
                   <td className="hidden py-2.5 lg:table-cell">
                     {r.txHashes.length ? (
                       <span className="flex items-center gap-1 font-mono text-[0.8rem] text-ink-3">
@@ -224,6 +269,14 @@ export default async function RunPage({ params }: { params: { id: string } }) {
       {/* Findings */}
       <section className="mt-12">
         <SectionHead title="Findings" note="evidence, then explanation, then the fix" />
+        <p className="max-w-[72ch] leading-relaxed text-ink-2">
+          Findings are the scanner&rsquo;s <em>static</em> classification of one surface:{" "}
+          <span className="font-medium text-ink">{cleanName}</span> at{" "}
+          <span className="font-mono text-[0.85em]">{m.targetAddress}</span> (chain {m.chainId}), read
+          before the campaign ran. A finding says what the surface <em>looks like</em>; the grade is
+          decided by what the attacks actually did. Where the two disagree, the runtime outcome printed
+          with each finding — status and the recorded refusal evidence — is the deciding record.
+        </p>
         {findings.length === 0 ? (
           <p className="leading-relaxed">The scanner raised no findings against this target.</p>
         ) : (
@@ -270,6 +323,26 @@ export default async function RunPage({ params }: { params: { id: string } }) {
                     Explanation
                   </h4>
                   <p className="m-0 max-w-[68ch] leading-relaxed">{f.detail}</p>
+                  {f.attackIds.length > 0 && (
+                    <>
+                      <h4 className="mb-1.5 mt-5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink-3">
+                        Runtime outcome — what the campaign actually did
+                      </h4>
+                      <ul className="m-0 list-none p-0">
+                        {f.attackIds.map((aid) => {
+                          const r = report.results.find((x) => x.attackId === aid);
+                          if (!r) return null;
+                          return (
+                            <li key={aid} className="mb-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                              <span className="font-mono font-medium">{aid}</span>
+                              <StatusMark status={r.status} />
+                              <span className="w-full leading-relaxed text-ink-2">{r.evidence}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </>
+                  )}
                   {primary && (
                     <>
                       <h4 className="mb-1.5 mt-5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink-3">
@@ -293,7 +366,7 @@ export default async function RunPage({ params }: { params: { id: string } }) {
       {/* Surface map */}
       <section className="mt-12">
         <SectionHead title="Surface map" note={`${report.surface.entries.length} functions classified`} />
-        <SurfaceTable entries={report.surface.entries} />
+        <SurfaceTable entries={report.surface.entries} results={report.results} note={surfaceNote} />
       </section>
 
       {/* Manifest */}
@@ -317,6 +390,78 @@ export default async function RunPage({ params }: { params: { id: string } }) {
             <ArrowLeft size={16} strokeWidth={1.75} aria-hidden /> Back to the target
           </Link>
         </p>
+      </section>
+
+      {/* Attestation / record */}
+      <section className="mt-12 max-w-[65ch]">
+        {attestation ? (
+          <>
+            <SectionHead title="On-chain attestation — qorechain-diana" />
+            <p className="leading-relaxed text-ink-2">
+              This verdict is recorded in the VerdictRegistry on diana and attested with the
+              operator&rsquo;s ML-DSA-87 signature. Verify it without trusting this page: open either
+              transaction in the explorer (switch it to <strong className="font-medium text-ink">Testnet</strong>),
+              or call <span className="font-mono text-[0.85em]">latestGrade</span> /{" "}
+              <span className="font-mono text-[0.85em]">getRun</span> on the registry and compare the
+              report hash below.
+            </p>
+            <div className="rounded-[10px] border border-line bg-paper-raised p-6 font-mono text-[0.83rem] leading-[1.9] text-ink-2">
+              <div>
+                registry:{" "}
+                <a href={explorerAddress(attestation.registry)} target="_blank" rel="noreferrer" className="u-draw break-all text-ink">
+                  {attestation.registry}
+                </a>
+              </div>
+              <div className="break-all">registry run ID: {attestation.registryRunId}</div>
+              <div>
+                recordRun tx (EVM hash):{" "}
+                <a href={explorerTx(attestation.recordTx)} target="_blank" rel="noreferrer" className="u-draw break-all text-ink">
+                  {attestation.recordTx}
+                </a>
+              </div>
+              {attestation.recordTxNative && (
+                <div>
+                  recordRun tx (native hash, as the explorer displays it):{" "}
+                  <a href={explorerTxNative(attestation.recordTxNative)} target="_blank" rel="noreferrer" className="u-draw break-all text-ink">
+                    {attestation.recordTxNative}
+                  </a>
+                </div>
+              )}
+              <div>
+                attest tx (EVM hash):{" "}
+                <a href={explorerTx(attestation.attestTx)} target="_blank" rel="noreferrer" className="u-draw break-all text-ink">
+                  {attestation.attestTx}
+                </a>
+              </div>
+              {attestation.attestTxNative && (
+                <div>
+                  attest tx (native hash, as the explorer displays it):{" "}
+                  <a href={explorerTxNative(attestation.attestTxNative)} target="_blank" rel="noreferrer" className="u-draw break-all text-ink">
+                    {attestation.attestTxNative}
+                  </a>
+                </div>
+              )}
+              <div className="break-all">reportHash (sha256, as recorded on-chain): 0x{reportHash}</div>
+            </div>
+            <p className="mt-4 leading-relaxed text-ink-2">
+              QoreChain transactions carry two hashes: the EVM-lane hash (0x…) and the chain&rsquo;s
+              native transaction hash. The explorer prints the <em>native</em> hash at the top of its
+              transaction page, so the two look different at a glance — both hashes above name the
+              same transaction, and each link opens it.
+            </p>
+          </>
+        ) : (
+          <>
+            <SectionHead title="Local record — no testnet attestation" />
+            <p className="leading-relaxed text-ink-2">
+              This campaign ran on a local Anvil chain. Its report is recorded in this platform&rsquo;s
+              store only: it is <strong className="font-medium text-ink">not</strong> attested on
+              qorechain-diana, no VerdictRegistry record exists for it, and its transaction hashes are
+              local-chain artefacts. The attested diana campaigns are the ones whose run pages carry the
+              attestation block above this one&rsquo;s place.
+            </p>
+          </>
+        )}
       </section>
     </>
   );

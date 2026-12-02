@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpenText, Crosshair, LayoutDashboard, Trophy, Wrench } from "lucide-react";
+import { BookOpenText, Crosshair, Github, LayoutDashboard, Trophy, Wrench } from "lucide-react";
 import { ChainStatus } from "./ChainStatus";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -70,6 +70,15 @@ export function IndexRail() {
           <Crosshair size={17} strokeWidth={1.75} aria-hidden />
           Register a target
         </Link>
+        <a
+          href="https://github.com/arinze116/qoregauntlet"
+          target="_blank"
+          rel="noreferrer"
+          className="mt-1 flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-md px-3 py-2.5 text-[0.95rem] text-ink-2 transition-colors duration-150 hover:text-ink lg:mt-0.5"
+        >
+          <Github size={17} strokeWidth={1.75} aria-hidden />
+          GitHub
+        </a>
       </nav>
 
       <div className="mt-auto hidden border-t border-line px-6 py-5 lg:block">

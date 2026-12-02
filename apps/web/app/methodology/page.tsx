@@ -130,8 +130,10 @@ export default function Methodology() {
             <p>
               Local campaigns use a mock PQC registry: they validate authorisation logic and value flow,
               not ML-DSA cryptography. Real ML-DSA verification happens only through the production
-              precompile adapter on qorechain-diana, and live diana campaigns require a funded testnet
-              account, which this deployment does not yet have.
+              precompile adapter on qorechain-diana. The diana campaign this site headlines was executed
+              by the project&rsquo;s operator account and is attested on-chain; starting a <em>new</em>{" "}
+              live diana campaign from this hosted site would require a funded testnet account available
+              to the runner, which the hosted deployment does not have — new campaigns here run locally.
             </p>
             <p className="mb-0">
               QoreGauntlet tests the post-quantum threat model only. It is not a general audit: reentrancy,

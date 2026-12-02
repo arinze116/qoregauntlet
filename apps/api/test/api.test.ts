@@ -109,8 +109,36 @@ describe("targets", () => {
 
 describe("runs and reports", () => {
   it("creates a run, the worker completes it, and the report hash verifies", async () => {
+    // Capability signal: this deployment executes campaigns, and says so.
+    const caps = await api("GET", "/api/v1/capabilities");
+    expect(caps.status).toBe(200);
+    expect((caps.json as { campaigns: string }).campaigns).toBe("enabled");
+
     const created = await api("POST", "/api/v1/targets", { name: "HardenedVault (reference target)", kind: "reference-hardened" });
     const targetId = (created.json as { target: { id: string } }).target.id;
+
+    // A read-only deployment (the hosted one) advertises the fact and
+    // refuses run creation with 403 — creating nothing — instead of
+    // starting a run its seeded store cannot persist.
+    const roServer = createApiServer(store, worker(), { campaigns: "read-only" });
+    await new Promise<void>((resolve) => roServer.listen(0, "127.0.0.1", resolve));
+    try {
+      const roAddr = roServer.address();
+      const roBase = `http://127.0.0.1:${typeof roAddr === "object" && roAddr ? roAddr.port : 0}`;
+      const roCaps = (await (await fetch(`${roBase}/api/v1/capabilities`)).json()) as { campaigns: string };
+      expect(roCaps.campaigns).toBe("read-only");
+      const runsBefore = store.listRuns(targetId).length;
+      const roRun = await fetch(`${roBase}/api/v1/targets/${targetId}/runs`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{}",
+      });
+      expect(roRun.status).toBe(403);
+      expect(((await roRun.json()) as { error: string }).error).toBe("campaigns-read-only");
+      expect(store.listRuns(targetId).length).toBe(runsBefore);
+    } finally {
+      await new Promise<void>((resolve) => roServer.close(() => resolve()));
+    }
 
     const runRes = await api("POST", `/api/v1/targets/${targetId}/runs`, { sealedDrillKey: "must-never-be-stored" });
     expect(runRes.status).toBe(202);

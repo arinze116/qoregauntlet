@@ -15,6 +15,7 @@ import { CampaignWorker } from "./worker.js";
  */
 
 const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
+const QOR_ADDRESS_RE = /^qor1[0-9a-z]{38,}$/;
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   const payload = JSON.stringify(body);
@@ -34,7 +35,29 @@ async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> 
   return JSON.parse(Buffer.concat(chunks).toString("utf8")) as Record<string, unknown>;
 }
 
-export function createApiServer(store: JsonStore, worker: CampaignWorker): Server {
+export interface ApiServerOptions {
+  /**
+   * Campaign execution capability of this deployment. "read-only" means
+   * the deployment serves recorded campaigns but cannot start new ones:
+   * run creation is refused with 403 and the capability is advertised at
+   * GET /api/v1/capabilities so clients can say so BEFORE anything is
+   * attempted. The hosted deployment runs this way because its JSON
+   * store is seeded per serverless instance into /tmp — a run created
+   * on one instance is invisible to the next, so it would vanish from
+   * the target's history and its page would 404. A self-hosted/local
+   * deployment with a persistent store leaves this "enabled".
+   */
+  campaigns?: "enabled" | "read-only";
+}
+
+const CAMPAIGNS_READ_ONLY_REASON =
+  "This deployment serves the recorded campaigns from a seeded store that is not persistent " +
+  "across instances, so a campaign started here could not be kept or shown in a target's history. " +
+  "New campaigns run on the local runner (README: Reproduce — with expected output).";
+
+export function createApiServer(store: JsonStore, worker: CampaignWorker, options: ApiServerOptions = {}): Server {
+  const campaignsMode =
+    options.campaigns ?? (process.env.QG_CAMPAIGNS_MODE === "read-only" ? "read-only" : "enabled");
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
@@ -42,6 +65,15 @@ export function createApiServer(store: JsonStore, worker: CampaignWorker): Serve
       const method = req.method ?? "GET";
 
       if (method === "OPTIONS") return sendJson(res, 204, {});
+
+      // GET /api/v1/capabilities — what this deployment can honestly do,
+      // advertised up front so no client starts an action it cannot keep.
+      if (method === "GET" && path === "/api/v1/capabilities") {
+        return sendJson(res, 200, {
+          campaigns: campaignsMode,
+          ...(campaignsMode === "read-only" ? { reason: CAMPAIGNS_READ_ONLY_REASON } : {}),
+        });
+      }
 
       // POST /api/v1/targets
       if (method === "POST" && path === "/api/v1/targets") {
@@ -54,8 +86,9 @@ export function createApiServer(store: JsonStore, worker: CampaignWorker): Serve
         }
         if (kind === "evm") {
           const addr = typeof body.evmAddress === "string" ? body.evmAddress : "";
-          if (!ADDRESS_RE.test(addr)) {
-            return sendJson(res, 400, { error: "evmAddress must be a 0x-prefixed 20-byte address for an evm target" });
+          const native = typeof body.nativeAddress === "string" ? body.nativeAddress : "";
+          if (!ADDRESS_RE.test(addr) && !QOR_ADDRESS_RE.test(native)) {
+            return sendJson(res, 400, { error: "an evm target needs a 0x-prefixed 20-byte evmAddress or a qor1… nativeAddress" });
           }
           if (typeof body.controlProofSig !== "string" || body.controlProofSig.length === 0) {
             return sendJson(res, 400, { error: "controlProofSig is required: QoreGauntlet only attacks targets whose controller has authorised the test (SPEC §9.2)" });
@@ -94,7 +127,7 @@ export function createApiServer(store: JsonStore, worker: CampaignWorker): Serve
       if (method === "GET" && latestMatch) {
         const target = store.getTarget(latestMatch[1]);
         if (!target) return sendJson(res, 404, { error: "target not found" });
-        const run = store.latestCompletedRun(target.id);
+        const run = store.latestPublishedRun(target.id);
         if (!run) return sendJson(res, 404, { error: "no completed run for this target" });
         const stored = store.getReport(run.id);
         if (!stored) return sendJson(res, 404, { error: "report not found" });
@@ -104,6 +137,9 @@ export function createApiServer(store: JsonStore, worker: CampaignWorker): Serve
       // POST /api/v1/targets/:id/runs
       const createRunMatch = path.match(/^\/api\/v1\/targets\/([^/]+)\/runs$/);
       if (method === "POST" && createRunMatch) {
+        if (campaignsMode === "read-only") {
+          return sendJson(res, 403, { error: "campaigns-read-only", detail: CAMPAIGNS_READ_ONLY_REASON });
+        }
         const target = store.getTarget(createRunMatch[1]);
         if (!target) return sendJson(res, 404, { error: "target not found" });
         const body = await readBody(req);
@@ -147,7 +183,7 @@ export function createApiServer(store: JsonStore, worker: CampaignWorker): Serve
           .listTargets()
           .filter((t) => t.leaderboardOptIn)
           .flatMap((t) => {
-            const run = store.latestCompletedRun(t.id);
+            const run = store.latestPublishedRun(t.id);
             if (!run || run.grade === undefined) return [];
             return [{
               targetId: t.id,
@@ -162,13 +198,32 @@ export function createApiServer(store: JsonStore, worker: CampaignWorker): Serve
               finishedAt: run.finishedAt,
             }];
           })
-          .sort((a, b) => (a.grade ?? 99) - (b.grade ?? 99) || BigInt(a.valueMovedWei ?? "0") < BigInt(b.valueMovedWei ?? "0") ? -1 : 1);
+          // Ranking rule (stated on the leaderboard page): grade first
+          // (A before F), then value moved ascending, then value at risk
+          // descending, then name — fully deterministic. (The previous
+          // comparator's ternary swallowed the grade difference, so any
+          // pair with different grades compared "a first" and the order
+          // depended on input order.)
+          .sort((a, b) => {
+            const byGrade = (a.grade ?? 99) - (b.grade ?? 99);
+            if (byGrade !== 0) return byGrade;
+            const movedA = BigInt(a.valueMovedWei ?? "0");
+            const movedB = BigInt(b.valueMovedWei ?? "0");
+            if (movedA !== movedB) return movedA < movedB ? -1 : 1;
+            const riskA = BigInt(a.valueAtRiskWei ?? "0");
+            const riskB = BigInt(b.valueAtRiskWei ?? "0");
+            if (riskA !== riskB) return riskA > riskB ? -1 : 1;
+            return a.targetName.localeCompare(b.targetName);
+          });
         return sendJson(res, 200, { entries });
       }
 
       // POST /api/v1/webhooks/github (P1, SPEC §5.8): records the push and
       // queues a re-run for a target whose repo is linked via sourceUrl.
       if (method === "POST" && path === "/api/v1/webhooks/github") {
+        if (campaignsMode === "read-only") {
+          return sendJson(res, 403, { error: "campaigns-read-only", detail: CAMPAIGNS_READ_ONLY_REASON });
+        }
         const body = await readBody(req);
         const repoUrl = typeof body.repositoryUrl === "string" ? body.repositoryUrl : "";
         const target = store.listTargets().find((t) => t.sourceUrl && repoUrl && t.sourceUrl === repoUrl);

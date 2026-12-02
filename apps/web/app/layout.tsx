@@ -43,7 +43,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <div className="border-t-2 border-line-strong pt-5 text-[0.8125rem] leading-relaxed text-ink-3">
                 QoreGauntlet — a Q-Day attack simulator for QoreChain dApps. Testnet and local testing only;
                 no mainnet code path exists. Local campaigns are labelled LOCAL ANVIL wherever their numbers
-                appear and are never presented as testnet results.
+                appear and are never presented as testnet results. Source, deployment record and claim
+                ledger:{" "}
+                <a
+                  href="https://github.com/arinze116/qoregauntlet"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="u-draw font-medium text-ink-2"
+                >
+                  github.com/arinze116/qoregauntlet
+                </a>
+                .
               </div>
             </footer>
           </div>
