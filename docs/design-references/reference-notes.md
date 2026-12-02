@@ -12,7 +12,7 @@ Searches: `security vulnerability findings dashboard developer tools table UI sc
 
 ## Framer Marketplace
 
-Checked five detail pages and their live preview HTML after marketplace search. These are visual and structural references, not implementation templates.
+Checked five detail pages, live preview HTML, and browser captures after marketplace search. These are visual and structural references, not implementation templates.
 
 | Candidate | What to take or leave |
 |---|---|
