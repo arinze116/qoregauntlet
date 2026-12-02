@@ -1,12 +1,10 @@
 import { Check, Minus, ShieldCheck, ShieldX, TriangleAlert } from "lucide-react";
-
-/** Outcome and status marks (design.md v2 §7): icon + text, never colour
- *  alone. One stroke weight (1.75) across the whole product. */
+import { environmentName } from "@/lib/format";
 
 const GRADE_CLASS: Record<string, string> = {
   A: "text-held",
   B: "text-held",
-  C: "text-grade-c",
+  C: "text-caution",
   D: "text-breach",
   F: "text-breach",
 };
@@ -15,28 +13,15 @@ export function gradeClass(letter: string | undefined): string {
   return letter ? (GRADE_CLASS[letter] ?? "text-ink") : "text-ink-3";
 }
 
-const PLATE_GRADE_CLASS: Record<string, string> = {
-  A: "text-[#3fa97c]",
-  B: "text-[#3fa97c]",
-  C: "text-[#c9a83c]",
-  D: "text-[#e5604d]",
-  F: "text-[#e5604d]",
-};
-
-/** A grade letter set in the display serif — the journal's printed verdict.
- *  `plate` uses the lighter annotation inks that hold contrast on the dark
- *  verdict plate. */
 export function GradeMark({
   letter,
-  className = "text-[2rem]",
-  plate = false,
+  className = "text-sm",
 }: {
   letter: string;
   className?: string;
-  plate?: boolean;
 }) {
-  const cls = plate ? (PLATE_GRADE_CLASS[letter] ?? "text-paper") : gradeClass(letter);
-  return <span className={`font-display font-semibold leading-none ${cls} ${className}`}>{letter}</span>;
+  const fill = /^[AB]$/.test(letter) ? "bg-wash-held" : /^[DF]$/.test(letter) ? "bg-wash-breach" : letter === "C" ? "bg-wash-caution" : "bg-inset";
+  return <span className={`tnum inline-grid min-w-7 place-items-center rounded-full px-2 py-1 font-semibold leading-none ${gradeClass(letter)} ${fill} ${className}`}>{letter}</span>;
 }
 
 type Tone = { icon: typeof ShieldX; cls: string };
@@ -44,13 +29,13 @@ type Tone = { icon: typeof ShieldX; cls: string };
 function attackTone(status: string): Tone {
   switch (status) {
     case "SUCCEEDED":
-      return { icon: ShieldX, cls: "text-breach" };
+      return { icon: ShieldX, cls: "bg-wash-breach text-breach" };
     case "REFUSED":
-      return { icon: ShieldCheck, cls: "text-held" };
+      return { icon: ShieldCheck, cls: "bg-wash-held text-held" };
     case "NOT_APPLICABLE":
-      return { icon: Minus, cls: "text-ink-3" };
+      return { icon: Minus, cls: "pill-neutral" };
     default:
-      return { icon: TriangleAlert, cls: "text-caution" };
+      return { icon: TriangleAlert, cls: "bg-wash-caution text-caution" };
   }
 }
 
@@ -58,11 +43,11 @@ function runTone(status: string): Tone {
   switch (status) {
     case "completed":
     case "attested":
-      return { icon: Check, cls: "text-held" };
+      return { icon: Check, cls: "bg-wash-held text-held" };
     case "failed":
-      return { icon: TriangleAlert, cls: "text-caution" };
+      return { icon: TriangleAlert, cls: "bg-wash-caution text-caution" };
     default:
-      return { icon: Minus, cls: "text-ink-2" };
+      return { icon: Minus, cls: "pill-neutral" };
   }
 }
 
@@ -83,38 +68,41 @@ export function StatusMark({
     kind === "run"
       ? runTone(status)
       : kind === "control" && s === "SUCCEEDED"
-        ? { icon: Check, cls: "text-held" }
+        ? { icon: Check, cls: "bg-wash-held text-held" }
         : attackTone(s);
   const Icon = tone.icon;
   const live = kind === "run" && !["completed", "attested", "failed"].includes(status);
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${tone.cls} ${className}`}>
+    <span className={`pill ${tone.cls} ${className}`}>
       {live ? (
-        <span aria-hidden className="pulse-dot inline-block h-[7px] w-[7px] rounded-full bg-current" />
+        <span aria-hidden className="inline-block size-1.5 rounded-full bg-current" />
       ) : (
-        <Icon size={15} strokeWidth={1.75} aria-hidden />
+        <Icon size={13} strokeWidth={1.75} aria-hidden />
       )}
-      <span className="font-mono text-[0.72rem] font-medium uppercase tracking-[0.08em]">
+      <span className="uppercase tracking-[.025em]">
         {status.replace(/_/g, " ")}
       </span>
     </span>
   );
 }
 
-/** Environment tag: a local result is never dressed as a testnet result. */
 export function EnvTag({ environment }: { environment: string }) {
-  if (environment === "LOCAL_ANVIL") {
-    return (
-      <span className="inline-flex items-center gap-2 border border-caution px-2 py-1 font-mono text-[0.72rem] font-medium uppercase tracking-[0.08em] text-caution">
-        <span aria-hidden className="h-[7px] w-[7px] bg-caution" />
-        Local Anvil — not a testnet result
-      </span>
-    );
-  }
   return (
-    <span className="inline-flex items-center gap-2 border border-held px-2 py-1 font-mono text-[0.72rem] font-medium uppercase tracking-[0.08em] text-held">
-      <span aria-hidden className="h-[7px] w-[7px] bg-held" />
-      qorechain-diana testnet
+    <span className="pill pill-neutral uppercase tracking-[.045em]">
+      <span aria-hidden className="size-1 rounded-full bg-current" />{environmentName(environment)}
     </span>
+  );
+}
+
+/** QoreGauntlet logo: a solid Q whose counter is a keyhole — the Q is the
+ *  key's bow, its tail the key's shaft and bit. The keyhole's head is the 0:
+ *  a stolen key must move 0 funds. Construction after the negative-space
+ *  letterform pattern (cf. Logosystem research, design.md v4.0). */
+export function LogoMark({ size = 18, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" fill="currentColor" className={className} aria-hidden="true">
+      <path fillRule="evenodd" d="M23 8.5a13.5 13.5 0 1 0 0 27 13.5 13.5 0 1 0 0-27Zm0 6.6a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 1 0 0-8.8Zm-1.8 7.4h3.6l1.4 7h-6.4Z" />
+      <path d="M34.1 29.9l2.7 2.7 2.6-2.6 2.6 2.6-2.6 2.6 3 3-3.2 3.2-8.3-8.3Z" />
+    </svg>
   );
 }

@@ -22,6 +22,7 @@ const repoRoot = join(here, "..", "..", "..");
 const FILES = [
   ["PQGUARD_SOL", "contracts/src/fixkit/PQGuard.sol"],
   ["QORECHAIN_PQC_ADAPTER_SOL", "contracts/src/pqc/QoreChainPQCAdapter.sol"],
+  ["PQVAULT_SOL", "contracts/src/fixkit/PQVault.sol"],
 ];
 
 const parts = FILES.map(([name, rel]) => {

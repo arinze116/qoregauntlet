@@ -113,6 +113,7 @@ describe("runs and reports", () => {
     const caps = await api("GET", "/api/v1/capabilities");
     expect(caps.status).toBe(200);
     expect((caps.json as { campaigns: string }).campaigns).toBe("enabled");
+    expect((caps.json as { targets: string }).targets).toBe("enabled");
 
     const created = await api("POST", "/api/v1/targets", { name: "HardenedVault (reference target)", kind: "reference-hardened" });
     const targetId = (created.json as { target: { id: string } }).target.id;
@@ -125,8 +126,11 @@ describe("runs and reports", () => {
     try {
       const roAddr = roServer.address();
       const roBase = `http://127.0.0.1:${typeof roAddr === "object" && roAddr ? roAddr.port : 0}`;
-      const roCaps = (await (await fetch(`${roBase}/api/v1/capabilities`)).json()) as { campaigns: string };
+      const roCaps = (await (await fetch(`${roBase}/api/v1/capabilities`)).json()) as { campaigns: string; targets: string };
       expect(roCaps.campaigns).toBe("read-only");
+      // Registration follows the same rule: a deployment that cannot
+      // persist campaigns cannot persist targets either (same store).
+      expect(roCaps.targets).toBe("read-only");
       const runsBefore = store.listRuns(targetId).length;
       const roRun = await fetch(`${roBase}/api/v1/targets/${targetId}/runs`, {
         method: "POST",
@@ -136,6 +140,15 @@ describe("runs and reports", () => {
       expect(roRun.status).toBe(403);
       expect(((await roRun.json()) as { error: string }).error).toBe("campaigns-read-only");
       expect(store.listRuns(targetId).length).toBe(runsBefore);
+      const targetsBefore = store.listTargets().length;
+      const roTarget = await fetch(`${roBase}/api/v1/targets`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: "PhantomVault", kind: "reference-vulnerable" }),
+      });
+      expect(roTarget.status).toBe(403);
+      expect(((await roTarget.json()) as { error: string }).error).toBe("targets-read-only");
+      expect(store.listTargets().length).toBe(targetsBefore);
     } finally {
       await new Promise<void>((resolve) => roServer.close(() => resolve()));
     }

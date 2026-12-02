@@ -31,14 +31,14 @@ export function SurfaceTable({
   return (
     <>
       {note && (
-        <p className="mb-5 max-w-[72ch] rounded-[10px] border border-caution bg-paper-raised p-4 leading-relaxed">
+        <p className="panel mb-5 max-w-[72ch] p-4 text-sm leading-relaxed text-ink-2">
           {note}
         </p>
       )}
-      <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-[0.9375rem]">
+      <div className="table-scroll" tabIndex={0} role="region" aria-label="Contract surface table">
+      <table className="qg-table">
         <thead>
-          <tr className="border-b border-line-strong text-left font-mono text-[0.72rem] uppercase tracking-[0.1em] text-ink-3">
+          <tr>
             <th className="py-2 pr-4 font-medium">Function</th>
             <th className="py-2 pr-4 font-medium">Classification</th>
             <th className="py-2 pr-4 font-medium">Rules fired</th>
@@ -50,9 +50,9 @@ export function SurfaceTable({
           {entries.map((e) => {
             const executed = executedFor(e);
             return (
-              <tr key={e.signature} className="border-b border-line transition-colors duration-150 hover:bg-paper-raised">
+              <tr key={e.signature}>
                 <td className="py-2.5 pr-4 font-mono text-[0.83rem]">{e.signature}</td>
-                <td className="py-2.5 pr-4 font-mono text-[0.83rem]">{e.classification.replace(/_/g, " ")}</td>
+                <td className="py-2.5 pr-4 text-xs font-medium">{e.classification.replace(/_/g, " ")}</td>
                 <td className="py-2.5 pr-4 font-mono text-[0.83rem] text-ink-2">{e.rulesFired.join(", ") || "—"}</td>
                 <td className="py-2.5 pr-4 font-mono text-[0.83rem] text-ink-2">{e.plannedAttacks.join(", ") || "—"}</td>
                 {results && (

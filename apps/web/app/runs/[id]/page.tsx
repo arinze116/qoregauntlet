@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import type { Finding } from "@qoregauntlet/shared";
 import { fetchReport, fetchRun, fetchTarget } from "@/lib/api";
-import { weiToEth, truncMiddle, unitForEnv, explorerTx, explorerTxNative, explorerAddress } from "@/lib/format";
-import { EnvTag, GradeMark, StatusMark } from "@/components/marks";
-import { Strip } from "@/components/Strip";
-import { SectionHead } from "@/components/Section";
+import { weiToEth, truncMiddle, unitForEnv, targetDisplayName } from "@/lib/format";
+import { EnvTag, StatusMark } from "@/components/marks";
+import { Attestation } from "@/components/Attestation";
+import { ResultMetrics } from "@/components/ResultMetrics";
+import { SectionHead, SectionNav } from "@/components/Section";
 import { SurfaceTable } from "@/components/SurfaceTable";
 import { CopyButton } from "@/components/CopyButton";
 import { PollRefresh } from "@/components/PollRefresh";
@@ -17,10 +18,10 @@ export const dynamic = "force-dynamic";
 const TERMINAL = ["completed", "attested", "failed"];
 
 const SEV_CLASS: Record<string, string> = {
-  Critical: "bg-breach text-breach",
-  High: "bg-caution text-caution",
-  Medium: "bg-grade-c text-grade-c",
-  Low: "bg-held text-held",
+  Critical: "bg-wash-breach text-breach",
+  High: "bg-wash-caution text-caution",
+  Medium: "bg-wash-caution text-caution",
+  Low: "bg-wash-held text-held",
 };
 
 export default async function RunPage({ params }: { params: { id: string } }) {
@@ -29,13 +30,14 @@ export default async function RunPage({ params }: { params: { id: string } }) {
   const { run } = runData;
   const targetData = await fetchTarget(run.targetId);
   const targetName = targetData?.target.name ?? run.targetId;
-  const cleanName = targetName.replace(" (reference target)", "");
+  const cleanName = targetDisplayName(targetName);
 
   if (!TERMINAL.includes(run.status)) {
     return (
-      <section className="max-w-[65ch]">
-        <p className="font-mono text-[0.75rem] uppercase tracking-[0.1em] text-ink-3">Campaign — in progress</p>
-        <h1 className="mt-3 font-display text-[2.4rem] font-medium leading-tight">{cleanName}</h1>
+      <section className="shell pt-8 md:pt-12">
+        <p className="eyebrow">Campaign — in progress</p>
+        <h1 className="page-title mt-3">{cleanName}</h1>
+        <div className="mt-3"><EnvTag environment={run.environment} /></div>
         <div className="mt-6">
           <PollRefresh active />
         </div>
@@ -53,10 +55,11 @@ export default async function RunPage({ params }: { params: { id: string } }) {
 
   if (run.status === "failed") {
     return (
-      <section className="max-w-[65ch]">
-        <p className="font-mono text-[0.75rem] uppercase tracking-[0.1em] text-ink-3">Campaign — failed</p>
-        <h1 className="mt-3 font-display text-[2.4rem] font-medium leading-tight">{cleanName}</h1>
-        <div className="mt-6 rounded-[10px] border border-caution bg-paper-raised p-6">
+      <section className="shell pt-8 md:pt-12">
+        <p className="eyebrow">Campaign — failed</p>
+        <h1 className="page-title mt-3">{cleanName}</h1>
+        <div className="mt-3"><EnvTag environment={run.environment} /></div>
+        <div className="panel panel-pad mt-6 max-w-[65ch]">
           <h2 className="mt-0 text-[0.8rem] font-semibold uppercase tracking-[0.14em] text-caution">
             Why this campaign did not run
           </h2>
@@ -75,16 +78,32 @@ export default async function RunPage({ params }: { params: { id: string } }) {
   }
 
   const reportData = await fetchReport(run.id);
-  if (!reportData) notFound();
+  if (!reportData) {
+    return <section className="shell pt-8 md:pt-12"><h1 className="page-title">Report unavailable</h1><p className="page-intro">The campaign is recorded, but its report could not be loaded. Try again or return to <Link href={`/targets/${run.targetId}`} className="u-draw font-semibold text-ink">{cleanName}</Link>.</p></section>;
+  }
   const { report, reportHash } = reportData;
   const m = report.manifest;
   const unit = unitForEnv(m.environment);
-  const movedPositive = report.valueMovedWei !== "0";
   const attestation = run.attestation ?? reportData.run.attestation;
 
   const findings: Finding[] = [...report.surface.findings].sort(
     (a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity],
   );
+
+  // Presentation grouping only — the report data is untouched. One rule
+  // can fire once per distinct defect (S2 fires separately for each
+  // unbound digest field; S1 for each unguarded function). Rendered as
+  // separate cards they repeat the same evidence, outcome and fix once
+  // per defect and read as one finding copied; grouped by rule + attack,
+  // each distinct defect is listed once inside its group and the shared
+  // evidence, runtime outcome and fix are stated a single time.
+  const findingGroups: Array<{ key: string; members: Finding[] }> = [];
+  for (const f of findings) {
+    const key = `${f.rule}|${f.attackIds.join(",")}`;
+    const g = findingGroups.find((x) => x.key === key);
+    if (g) g.members.push(f);
+    else findingGroups.push({ key, members: [f] });
+  }
 
   // A superseded scan can classify a function UNGUARDED while this
   // run's own attacks on it were REFUSED — the visible contradiction a
@@ -131,59 +150,18 @@ export default async function RunPage({ params }: { params: { id: string } }) {
     report.results.filter((r) => finding.attackIds.includes(r.attackId)).flatMap((r) => r.txHashes);
 
   return (
-    <>
-      {/* Verdict plate */}
-      <section>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="font-mono text-[0.75rem] uppercase tracking-[0.1em] text-ink-3">
-            Campaign report — {cleanName}
-          </p>
-          <EnvTag environment={m.environment} />
-        </div>
-        <div className="mt-4 rounded-xl border border-line-strong bg-plate p-6 text-plate-ink md:p-9">
-          <div className="flex flex-wrap items-center gap-x-10 gap-y-8">
-            <div className="flex items-center gap-5">
-              <GradeMark letter={report.gradeLetter} plate className="text-[6.5rem] md:text-[7.5rem]" />
-              <div>
-                <div className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-plate-ink/50">
-                  Campaign grade
-                </div>
-                <div className="tnum mt-2 font-mono text-[0.8rem] text-plate-ink/60">
-                  CHAIN {m.chainId} · START BLOCK {m.startBlock}
-                </div>
-              </div>
-            </div>
-            <div>
-              <div className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-plate-ink/50">Value at risk</div>
-              <div className="tnum mt-1 font-mono text-[1.7rem] leading-none">{weiToEth(report.valueAtRiskWei, unit)}</div>
-              <div className="tnum mt-1.5 font-mono text-[0.72rem] text-plate-ink/45">{report.valueAtRiskWei} wei</div>
-            </div>
-            <div>
-              <div className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-plate-ink/50">
-                Value moved by the attacker
-              </div>
-              <div
-                className={`tnum mt-1 font-mono text-[1.7rem] leading-none ${movedPositive ? "text-[#e5604d]" : "text-[#3fa97c]"}`}
-              >
-                {weiToEth(report.valueMovedWei, unit)}
-              </div>
-              <div className="tnum mt-1.5 font-mono text-[0.72rem] text-plate-ink/45">{report.valueMovedWei} wei</div>
-            </div>
-          </div>
-          <div className="mt-8">
-            <Strip
-              results={report.results}
-              valueAtRiskWei={report.valueAtRiskWei}
-              valueMovedWei={report.valueMovedWei}
-              size="full"
-              caption
-              linkTicks
-              onPlate
-              environment={m.environment}
-            />
-          </div>
-        </div>
-      </section>
+    <div className="shell pt-6 md:pt-8">
+      <Link href={`/targets/${run.targetId}`} className="u-draw mb-4 inline-flex min-h-11 items-center gap-2 text-sm font-medium text-ink-2"><ArrowLeft size={16} aria-hidden /> Back to target</Link>
+      <header className="page-header">
+        <p className="eyebrow mb-2">Campaign report</p>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2"><h1 className="page-title">{cleanName}</h1><StatusMark status={run.status} kind="run" /></div>
+        <p className="page-intro font-mono text-xs">Campaign <span className="break-all">{run.id}</span></p>
+      </header>
+      <ResultMetrics environment={m.environment} grade={report.gradeLetter} moved={report.valueMovedWei} risk={report.valueAtRiskWei} />
+      <Attestation attestation={attestation} reportHash={reportHash} environment={m.environment} />
+      <div className="mt-4">
+        <SectionNav label="Report sections" sections={[["outcomes", "Attack outcomes"], ["findings", "Findings"], ["surface", "Contract surface"], ["manifest", "Run manifest"]]} />
+      </div>
 
       {/* Controls */}
       <section className="mt-12 max-w-[65ch]">
@@ -212,12 +190,12 @@ export default async function RunPage({ params }: { params: { id: string } }) {
       </section>
 
       {/* Attack log */}
-      <section className="mt-12">
-        <SectionHead title="Attack log" note={`catalogue v${m.catalogueVersion} · ${report.results.length} attacks`} />
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-[0.9375rem]">
+      <section id="outcomes" className="mt-8 md:mt-10">
+        <SectionHead title="Attack outcomes" note={<span className="flex flex-wrap items-center gap-2"><EnvTag environment={m.environment} /> Catalogue v{m.catalogueVersion} · {report.results.length} attacks</span>} />
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Attack outcomes table">
+          <table className="qg-table outcomes-table">
             <thead>
-              <tr className="border-b border-line-strong text-left font-mono text-[0.72rem] uppercase tracking-[0.1em] text-ink-3">
+              <tr>
                 <th className="py-2 pr-4 font-medium">ID</th>
                 <th className="py-2 pr-4 font-medium">Attack</th>
                 <th className="hidden py-2 pr-4 font-medium md:table-cell">Target function</th>
@@ -231,7 +209,7 @@ export default async function RunPage({ params }: { params: { id: string } }) {
                 <tr
                   key={r.attackId}
                   id={`attack-${r.attackId}`}
-                  className="scroll-mt-24 border-b border-line transition-colors duration-150 hover:bg-paper-raised"
+                  className="scroll-mt-24"
                 >
                   <td className="py-2.5 pr-4 font-mono font-medium">{r.attackId}</td>
                   <td className="py-2.5 pr-4">{attackById(r.attackId).name}</td>
@@ -241,7 +219,7 @@ export default async function RunPage({ params }: { params: { id: string } }) {
                   <td className="py-2.5 pr-4">
                     <StatusMark status={r.status} />
                   </td>
-                  <td className="tnum py-2.5 pr-4 text-right font-mono text-[0.9rem]">{weiToEth(r.valueMovedWei, unit)}</td>
+                  <td className="tnum text-right text-xs whitespace-nowrap">{weiToEth(r.valueMovedWei, unit)}</td>
                   <td className="hidden py-2.5 lg:table-cell">
                     {r.txHashes.length ? (
                       <span className="flex items-center gap-1 font-mono text-[0.8rem] text-ink-3">
@@ -257,51 +235,63 @@ export default async function RunPage({ params }: { params: { id: string } }) {
             </tbody>
           </table>
         </div>
-        {report.results
-          .filter((r) => r.status === "NOT_APPLICABLE")
-          .map((r) => (
-            <p key={r.attackId} className="mt-3 max-w-[72ch] text-[0.875rem] leading-relaxed text-ink-2">
-              <span className="font-mono font-medium text-ink">{r.attackId}</span> — {r.evidence}
-            </p>
-          ))}
+        {report.results.some((r) => r.evidence) && (
+          <>
+            <h3 className="mb-1 mt-6 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink-3">
+              Recorded evidence — every attack, in its own words
+            </h3>
+            {report.results
+              .filter((r) => r.evidence)
+              .map((r) => (
+                <p key={r.attackId} className="mt-3 max-w-[72ch] text-[0.875rem] leading-relaxed text-ink-2">
+                  <span className="font-mono font-medium text-ink">{r.attackId}</span> — {r.evidence}
+                </p>
+              ))}
+          </>
+        )}
       </section>
 
       {/* Findings */}
-      <section className="mt-12">
-        <SectionHead title="Findings" note="evidence, then explanation, then the fix" />
-        <p className="max-w-[72ch] leading-relaxed text-ink-2">
-          Findings are the scanner&rsquo;s <em>static</em> classification of one surface:{" "}
-          <span className="font-medium text-ink">{cleanName}</span> at{" "}
-          <span className="font-mono text-[0.85em]">{m.targetAddress}</span> (chain {m.chainId}), read
+      <section id="findings" className="mt-8 md:mt-10">
+        <SectionHead title="Findings" note={`${findings.length} from the static scan`} />
+        <p className="mb-4 max-w-[72ch] leading-relaxed text-ink-2">
+          <strong className="text-ink">Scan basis:</strong> the static classification of <span className="font-medium text-ink">{cleanName}</span> at{" "}
+          <code className="break-all text-[0.85em]">{m.targetAddress}</code> (chain {m.chainId}), read
           before the campaign ran. A finding says what the surface <em>looks like</em>; the grade is
           decided by what the attacks actually did. Where the two disagree, the runtime outcome printed
           with each finding — status and the recorded refusal evidence — is the deciding record.
+          {findingGroups.some((g) => g.members.length > 1) && (
+            <> Findings from the same rule against the same attack are grouped below: each distinct
+            defect is listed inside its group, and the evidence, outcome and fix they share are stated once.</>
+          )}
         </p>
         {findings.length === 0 ? (
           <p className="leading-relaxed">The scanner raised no findings against this target.</p>
         ) : (
-          findings.map((f, i) => {
-            const hashes = hashesFor(f);
-            const primary = f.attackIds[0];
-            const sev = SEV_CLASS[f.severity] ?? "bg-ink-3 text-ink-3";
-            const [sevBg, sevText] = sev.split(" ");
+          findingGroups.map((g) => {
+            const members = g.members;
+            const first = members[0];
+            const groupAttackIds = [...new Set(members.flatMap((f) => f.attackIds))];
+            const hashes = [...new Set(members.flatMap((f) => hashesFor(f)))];
+            const primary = groupAttackIds[0];
+            const topSeverity = members.reduce((a, b) =>
+              SEVERITY_ORDER[a.severity] <= SEVERITY_ORDER[b.severity] ? a : b,
+            ).severity;
+            const severityTone = SEV_CLASS[topSeverity] ?? "pill-neutral";
+            const functionNames = [...new Set(members.map((f) => f.functionName).filter(Boolean))];
             return (
-              <article
-                key={`${f.rule}-${f.functionName ?? ""}-${i}`}
-                className="mb-4 rounded-[10px] border border-line bg-paper-raised p-6"
-              >
-                <div className="flex items-start gap-4">
-                  <span aria-hidden className={`mt-1.5 h-3 w-3 shrink-0 ${sevBg}`} />
-                  <div className="min-w-0">
-                    <p className={`m-0 font-mono text-[0.72rem] font-medium uppercase tracking-[0.1em] ${sevText}`}>
-                      {f.severity} · rule {f.rule}
-                      {f.functionName ? ` · ${f.functionName}` : ""}
-                      {f.attackIds.length ? ` · ${f.attackIds.join(", ")}` : ""}
-                    </p>
-                    <h3 className="mb-0 mt-2 font-display text-[1.45rem] font-medium leading-snug">{f.title}</h3>
+              <article key={g.key} className="panel panel-pad mb-4 wrap-anywhere">
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-3">
+                  <span className={`pill ${severityTone}`}>{topSeverity}</span>
+                  <span className="font-mono">rule {first.rule}{members.length > 1 ? ` · ${members.length} findings` : ""}{functionNames.length === 1 ? ` · ${functionNames[0]}` : ""}{groupAttackIds.length ? ` · ${groupAttackIds.join(", ")}` : ""}</span>
+                </p>
+                {members.map((f, i) => (
+                  <div key={`${f.title}-${i}`} className={i > 0 ? "mt-5 border-t border-line pt-5" : ""}>
+                    <h3 className="mt-2 text-xl font-semibold leading-snug tracking-tight">{f.title}</h3>
+                    <p className="m-0 mt-2 max-w-[68ch] leading-relaxed">{f.detail}</p>
                   </div>
-                </div>
-                <div className="mt-5 md:pl-7">
+                ))}
+                <div className="mt-5">
                   <h4 className="mb-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink-3">
                     Evidence
                   </h4>
@@ -314,22 +304,18 @@ export default async function RunPage({ params }: { params: { id: string } }) {
                     ))
                   ) : (
                     <p className="m-0 leading-relaxed text-ink-2">
-                      Scanner evidence: rule {f.rule} fired on the target&rsquo;s surface
-                      {f.functionName ? ` at ${f.functionName}` : ""}. No value-moving transaction is attached
+                      Scanner evidence: rule {first.rule} fired on the target&rsquo;s surface
+                      {functionNames.length ? ` at ${functionNames.join(", ")}` : ""}. No value-moving transaction is attached
                       to this finding.
                     </p>
                   )}
-                  <h4 className="mb-1.5 mt-5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink-3">
-                    Explanation
-                  </h4>
-                  <p className="m-0 max-w-[68ch] leading-relaxed">{f.detail}</p>
-                  {f.attackIds.length > 0 && (
+                  {groupAttackIds.length > 0 && (
                     <>
                       <h4 className="mb-1.5 mt-5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-ink-3">
                         Runtime outcome — what the campaign actually did
                       </h4>
                       <ul className="m-0 list-none p-0">
-                        {f.attackIds.map((aid) => {
+                        {groupAttackIds.map((aid) => {
                           const r = report.results.find((x) => x.attackId === aid);
                           if (!r) return null;
                           return (
@@ -363,22 +349,20 @@ export default async function RunPage({ params }: { params: { id: string } }) {
         )}
       </section>
 
-      {/* Surface map */}
-      <section className="mt-12">
-        <SectionHead title="Surface map" note={`${report.surface.entries.length} functions classified`} />
+      <section id="surface" className="mt-8 md:mt-10">
+        <SectionHead title="Contract surface" note={`${report.surface.entries.length} functions classified`} />
         <SurfaceTable entries={report.surface.entries} results={report.results} note={surfaceNote} />
       </section>
 
-      {/* Manifest */}
-      <section className="mt-12 max-w-[65ch]">
-        <SectionHead title="Manifest — reproduce this run" />
-        <div className="rounded-[10px] border border-line bg-paper-raised p-6 font-mono text-[0.83rem] leading-[1.9] text-ink-2">
+      <section id="manifest" className="mt-8 max-w-[65ch] md:mt-10">
+        <SectionHead title="Run manifest" />
+        <div className="panel panel-pad font-mono text-xs leading-[1.9] text-ink-2">
           <div>catalogueVersion: {m.catalogueVersion}</div>
           <div>environment: {m.environment}</div>
           <div>chainId: {m.chainId}</div>
           <div>startBlock: {m.startBlock}</div>
-          <div className="break-all">target: {m.targetAddress}</div>
-          <div className="break-all">drillAccount: {m.drillAccount}</div>
+          <div className="flex items-center gap-1 break-all">target: {m.targetAddress}<CopyButton value={m.targetAddress} label="Copy target address" /></div>
+          <div className="flex items-center gap-1 break-all">drillAccount: {m.drillAccount}<CopyButton value={m.drillAccount} label="Copy drill account address" /></div>
           <div>bountyWei: {m.bountyWei}</div>
           <div className="flex items-start gap-1">
             <span className="break-all">reportHash (sha256, canonical JSON): {reportHash}</span>
@@ -392,77 +376,6 @@ export default async function RunPage({ params }: { params: { id: string } }) {
         </p>
       </section>
 
-      {/* Attestation / record */}
-      <section className="mt-12 max-w-[65ch]">
-        {attestation ? (
-          <>
-            <SectionHead title="On-chain attestation — qorechain-diana" />
-            <p className="leading-relaxed text-ink-2">
-              This verdict is recorded in the VerdictRegistry on diana and attested with the
-              operator&rsquo;s ML-DSA-87 signature. Verify it without trusting this page: open either
-              transaction in the explorer (switch it to <strong className="font-medium text-ink">Testnet</strong>),
-              or call <span className="font-mono text-[0.85em]">latestGrade</span> /{" "}
-              <span className="font-mono text-[0.85em]">getRun</span> on the registry and compare the
-              report hash below.
-            </p>
-            <div className="rounded-[10px] border border-line bg-paper-raised p-6 font-mono text-[0.83rem] leading-[1.9] text-ink-2">
-              <div>
-                registry:{" "}
-                <a href={explorerAddress(attestation.registry)} target="_blank" rel="noreferrer" className="u-draw break-all text-ink">
-                  {attestation.registry}
-                </a>
-              </div>
-              <div className="break-all">registry run ID: {attestation.registryRunId}</div>
-              <div>
-                recordRun tx (EVM hash):{" "}
-                <a href={explorerTx(attestation.recordTx)} target="_blank" rel="noreferrer" className="u-draw break-all text-ink">
-                  {attestation.recordTx}
-                </a>
-              </div>
-              {attestation.recordTxNative && (
-                <div>
-                  recordRun tx (native hash, as the explorer displays it):{" "}
-                  <a href={explorerTxNative(attestation.recordTxNative)} target="_blank" rel="noreferrer" className="u-draw break-all text-ink">
-                    {attestation.recordTxNative}
-                  </a>
-                </div>
-              )}
-              <div>
-                attest tx (EVM hash):{" "}
-                <a href={explorerTx(attestation.attestTx)} target="_blank" rel="noreferrer" className="u-draw break-all text-ink">
-                  {attestation.attestTx}
-                </a>
-              </div>
-              {attestation.attestTxNative && (
-                <div>
-                  attest tx (native hash, as the explorer displays it):{" "}
-                  <a href={explorerTxNative(attestation.attestTxNative)} target="_blank" rel="noreferrer" className="u-draw break-all text-ink">
-                    {attestation.attestTxNative}
-                  </a>
-                </div>
-              )}
-              <div className="break-all">reportHash (sha256, as recorded on-chain): 0x{reportHash}</div>
-            </div>
-            <p className="mt-4 leading-relaxed text-ink-2">
-              QoreChain transactions carry two hashes: the EVM-lane hash (0x…) and the chain&rsquo;s
-              native transaction hash. The explorer prints the <em>native</em> hash at the top of its
-              transaction page, so the two look different at a glance — both hashes above name the
-              same transaction, and each link opens it.
-            </p>
-          </>
-        ) : (
-          <>
-            <SectionHead title="Local record — no testnet attestation" />
-            <p className="leading-relaxed text-ink-2">
-              This campaign ran on a local Anvil chain. Its report is recorded in this platform&rsquo;s
-              store only: it is <strong className="font-medium text-ink">not</strong> attested on
-              qorechain-diana, no VerdictRegistry record exists for it, and its transaction hashes are
-              local-chain artefacts. The attested diana campaigns are the ones whose run pages carry the
-              attestation block above this one&rsquo;s place.
-            </p>
-          </>
-        )}
-      </section>
-    </>
+    </div>
   );
 }

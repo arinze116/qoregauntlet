@@ -12,6 +12,16 @@ export const explorerTx = (hash: string) => `${EXPLORER_BASE}/tx/${hash}`;
 export const explorerTxNative = (hash: string) => `${EXPLORER_BASE}/tx/${hash}`;
 export const explorerAddress = (address: string) => `${EXPLORER_BASE}/address/${address}`;
 
+export function targetDisplayName(name: string): string {
+  return name.replace(/ \((?:reference target|QoreGauntlet's own contract)\)$/, "").replace(/ — Fix Kit$/, "");
+}
+
+export function environmentName(environment: string | undefined): string {
+  if (environment === "DIANA_TESTNET") return "Diana testnet";
+  if (environment === "LOCAL_ANVIL") return "Local Anvil";
+  return "Unknown environment";
+}
+
 /** The currency unit a figure is denominated in follows its environment:
  *  QOR on qorechain-diana, ETH on local Anvil. A figure is never rendered
  *  without its unit, and never with the other environment's unit. */

@@ -29,6 +29,8 @@ export interface RunAttestation {
 export interface ApiCapabilities {
   campaigns: "enabled" | "read-only";
   reason?: string;
+  targets: "enabled" | "read-only";
+  targetsReason?: string;
 }
 
 export interface Run {

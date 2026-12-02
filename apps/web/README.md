@@ -1,7 +1,7 @@
 # @qoregauntlet/web — QoreGauntlet web platform
 
 Next.js front end for QoreGauntlet, built to the repo-root `design.md`
-(range-logbook design: evidence → explanation → fix; colour is a verdict).
+(v3 contract security console: invariant, measured results, and attestation).
 
 ## Scaffold provenance (read this first)
 
@@ -48,3 +48,6 @@ npm start      # serve the production build on port 3020
 Pages (SPEC §11): `/`, `/targets/new`, `/targets/:id`, `/runs/:id`
 (campaign report), `/leaderboard`, `/fix-kit`, `/methodology`, plus
 `/api/chain` (diana status via @qorechain/sdk).
+
+Regenerate the Fix Kit source bundle from the repository root with
+`node apps/web/scripts/sync-contracts.mjs` after editing the Solidity sources.

@@ -1,12 +1,18 @@
 import type { ReactNode } from "react";
 
-/** A journal section head (design.md v2 §3/§4): the label is attached to
- *  the block it names, over a strong rule — never a floating eyebrow. */
 export function SectionHead({ title, note }: { title: string; note?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2 border-t-2 border-line-strong pt-4">
-      <h2 className="text-[0.8rem] font-semibold uppercase tracking-[0.14em] text-ink">{title}</h2>
-      {note && <div className="font-mono text-[0.75rem] text-ink-3">{note}</div>}
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <h2 className="text-xl font-semibold tracking-[-.035em] text-ink sm:text-2xl">{title}</h2>
+      {note && <div className="text-sm text-ink-3">{note}</div>}
     </div>
+  );
+}
+
+export function SectionNav({ label, sections }: { label: string; sections: readonly (readonly [string, string])[] }) {
+  return (
+    <nav aria-label={label} className="section-nav">
+      {sections.map(([id, title]) => <a key={id} href={`#${id}`} className="nav-link"><span>{title}</span></a>)}
+    </nav>
   );
 }

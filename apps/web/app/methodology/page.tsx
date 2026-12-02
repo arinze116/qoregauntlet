@@ -1,13 +1,13 @@
 import { ATTACKS } from "@/lib/catalogue";
-import { SectionHead } from "@/components/Section";
-import { WindowFigure } from "@/components/WindowFigure";
+import { SectionHead, SectionNav } from "@/components/Section";
+import { GradeMark, StatusMark } from "@/components/marks";
 
 export const dynamic = "force-dynamic";
 
 const SEV_TEXT: Record<string, string> = {
   Critical: "text-breach",
   High: "text-caution",
-  Medium: "text-grade-c",
+  Medium: "text-caution",
   Low: "text-held",
 };
 
@@ -21,15 +21,16 @@ const SCORING: Array<[string, string]> = [
 
 export default function Methodology() {
   return (
-    <>
-      <header className="border-b-2 border-line-strong pb-10">
-        <h1 className="max-w-[18ch] font-display text-[2.9rem] font-medium leading-[1.04] tracking-[-0.015em] text-balance md:text-[4.25rem]">
-          Threat model, catalogue, scoring
-        </h1>
+    <div className="shell pt-8 md:pt-12">
+      <header className="page-header">
+        <p className="eyebrow mb-2">Campaign protocol</p>
+        <h1 className="page-title">Methodology</h1>
+        <p className="page-intro"><strong className="text-ink">A stolen classical key must move 0 funds against a PQ-hardened contract.</strong> This is the invariant QoreGauntlet measures. A campaign is not a general security audit.</p>
       </header>
+      <SectionNav label="Methodology sections" sections={[["threat-model", "Threat model"], ["terms", "Terms"], ["catalogue", "Catalogue"], ["scoring", "Scoring"], ["limits", "Limitations"]]} />
 
-      <article className="mt-12 max-w-[68ch]">
-        <h2 className="font-display text-[1.75rem] font-medium">The threat model</h2>
+      <article id="threat-model" className="mt-8 max-w-[72ch] space-y-3">
+        <h2 className="text-2xl font-semibold tracking-tight">Threat model</h2>
         <p className="leading-relaxed text-ink-2">
           The Q-Day attacker holds the victim account&rsquo;s classical secp256k1 private key — simulating
           both quantum derivation of that key and ordinary key theft; the defences are identical. The
@@ -43,7 +44,7 @@ export default function Methodology() {
           assumed.
         </p>
 
-        <h2 className="mt-12 font-display text-[1.75rem] font-medium">Why the application layer</h2>
+        <h2 className="mt-8 text-2xl font-semibold tracking-tight">Why test the contract?</h2>
         <p className="leading-relaxed text-ink-2">
           QoreChain admits an EVM transaction only from an account with a registered ML-DSA-87 key and an
           open authorisation window. Inside that window, however, the transaction is signed with the
@@ -52,20 +53,50 @@ export default function Methodology() {
           as its classical key, whatever the chain underneath guarantees. QoreGauntlet measures that gap,
           per function.
         </p>
-        <div className="my-8">
-          <WindowFigure />
-        </div>
       </article>
 
-      <section className="mt-14">
-        <SectionHead title="The catalogue" note="twelve attacks, fixed order, each with a stated success test" />
-        <p className="max-w-[68ch] leading-relaxed text-ink-2">
-          A run is reproducible from its manifest: target, start block, catalogue version, drill account.
-        </p>
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full border-collapse text-[0.9375rem]">
+      <section id="terms" className="mt-10">
+        <SectionHead title="Terms, in plain language" />
+        <dl className="panel panel-pad mt-4 grid gap-x-8 gap-y-4 md:grid-cols-2">
+          <div>
+            <dt className="font-semibold">Q-Day</dt>
+            <dd className="mt-1 leading-relaxed text-ink-2">The day a quantum computer can derive a classical private key (secp256k1) from its public key. QoreGauntlet simulates that day today by simply handing the attacker the classical key — ordinary key theft reaches the same place.</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">diana</dt>
+            <dd className="mt-1 leading-relaxed text-ink-2">QoreChain&rsquo;s public testnet (EVM chain ID 9800). Campaigns marked <em>testnet only</em> exercise chain behaviour that exists only there — they cannot run against a local chain. Testnet funds are worth nothing.</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">PQ / ML-DSA-87</dt>
+            <dd className="mt-1 leading-relaxed text-ink-2">Post-quantum: cryptography a quantum computer cannot break the same way. ML-DSA-87 is the standardised signature scheme QoreChain accounts register alongside their classical key; a &ldquo;PQ signature&rdquo; is a signature made with that key.</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">EVM authorisation window</dt>
+            <dd className="mt-1 leading-relaxed text-ink-2">A scoped, time-limited permission an account opens so its EVM transactions are admitted. Inside an open window, transactions are signed with the classical key alone — which is exactly the exposure QoreGauntlet measures.</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">Drill account</dt>
+            <dd className="mt-1 leading-relaxed text-ink-2">The fresh testnet account whose classical key is deliberately handed to the attacker engine for a campaign — the same model as the official Q-Day Drill. It never holds mainnet funds.</dd>
+          </div>
+          <div>
+            <dt className="font-semibold">Attestation</dt>
+            <dd className="mt-1 leading-relaxed text-ink-2">The on-chain record of a campaign: the report&rsquo;s hash is written to the Verdict Registry and signed with the operator&rsquo;s ML-DSA-87 key, so anyone can check that the report shown here is the report that was recorded.</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section id="catalogue" className="mt-10">
+        <SectionHead title="Attack catalogue" note={`${ATTACKS.length} attacks in fixed order`} />
+        <p className="max-w-[68ch] leading-relaxed text-ink-2">The manifest records the target, start block, catalogue version, and drill account. The static scan identifies potential weaknesses; runtime outcomes show what happened, and attestation binds the recorded report to the registry.</p>
+        <dl className="panel panel-pad mt-4 grid gap-4 md:grid-cols-3">
+          <div><dt><StatusMark status="SUCCEEDED" /></dt><dd className="mt-1 text-sm text-ink-2">The attack met its success criterion.</dd></div>
+          <div><dt><StatusMark status="REFUSED" /></dt><dd className="mt-1 text-sm text-ink-2">The attack was blocked.</dd></div>
+          <div><dt><StatusMark status="NOT_APPLICABLE" /></dt><dd className="mt-1 text-sm text-ink-2">The scenario does not apply to this run.</dd></div>
+        </dl>
+        <div className="table-scroll mt-4" tabIndex={0} role="region" aria-label="Attack catalogue table">
+          <table className="qg-table">
             <thead>
-              <tr className="border-b border-line-strong text-left font-mono text-[0.72rem] uppercase tracking-[0.1em] text-ink-3">
+              <tr>
                 <th className="py-2 pr-4 font-medium">ID</th>
                 <th className="py-2 pr-4 font-medium">Attack</th>
                 <th className="py-2 pr-4 font-medium">Severity</th>
@@ -75,18 +106,19 @@ export default function Methodology() {
             </thead>
             <tbody>
               {ATTACKS.map((a) => (
-                <tr key={a.id} className="border-b border-line align-top transition-colors duration-150 hover:bg-paper-raised">
+                <tr key={a.id} className="align-top">
                   <td className="py-3 pr-4 font-mono font-medium">{a.id}</td>
                   <td className="py-3 pr-4">
                     <span className="font-medium">{a.name}</span>
                     {a.dianaOnly && (
-                      <span className="mt-0.5 block font-mono text-[0.72rem] uppercase tracking-[0.08em] text-ink-3">
-                        diana only
+                      <span className="eyebrow mt-0.5 block">
+                        testnet only
                       </span>
                     )}
                     <span className="mt-1 block leading-relaxed text-ink-2 lg:hidden">{a.description}</span>
+                    <span className="mt-1 block text-xs leading-relaxed text-ink-2 md:hidden"><strong>Success test:</strong> {a.successTest}</span>
                   </td>
-                  <td className={`py-3 pr-4 font-mono text-[0.8rem] font-medium uppercase tracking-[0.06em] ${SEV_TEXT[a.severity] ?? ""}`}>
+                  <td className={`py-3 pr-4 text-xs font-medium ${SEV_TEXT[a.severity] ?? ""}`}>
                     {a.severity}
                   </td>
                   <td className="hidden max-w-[34ch] py-3 pr-4 leading-relaxed text-ink-2 lg:table-cell">{a.description}</td>
@@ -98,27 +130,29 @@ export default function Methodology() {
         </div>
       </section>
 
-      <section className="mt-14 grid gap-12 lg:grid-cols-2">
-        <div>
+      <section className="mt-10 grid gap-8 lg:grid-cols-2">
+        <div id="scoring">
           <SectionHead title="Scoring" />
           <p className="max-w-[62ch] leading-relaxed text-ink-2">
-            The campaign grade is a value-weighted aggregate of the per-function results, and it is always
-            published next to the two numbers it summarises: value at risk and value actually moved by the
-            attacker under classical-only control. A grade without its two numbers is not published anywhere
-            in this product.
+            The campaign grade is set by one ratio: the share of the target&rsquo;s value at risk that the
+            attacks actually moved under classical-only control. It is always explained by two numbers:
+            value at risk and value actually moved. Both amounts are shown in the campaign verdict and on
+            the leaderboard.
           </p>
-          <table className="mt-5 w-full max-w-[26rem] border-collapse text-[0.9375rem]">
-            <tbody>
-              {SCORING.map(([g, rule]) => (
-                <tr key={g} className="border-b border-line">
-                  <td className="py-2 pr-6 font-display text-[1.3rem] font-semibold">{g}</td>
-                  <td className="py-2">{rule}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll mt-4">
+            <table className="qg-table" aria-label="Campaign grade thresholds">
+              <tbody>
+                {SCORING.map(([g, rule]) => (
+                  <tr key={g}>
+                    <td><GradeMark letter={g} /></td>
+                    <td className="py-2">{rule}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-        <div>
+        <div id="limits">
           <SectionHead title="Limitations, stated plainly" />
           <div className="max-w-[62ch] space-y-4 leading-relaxed text-ink-2">
             <p className="mt-0">
@@ -143,6 +177,6 @@ export default function Methodology() {
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

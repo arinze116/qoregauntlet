@@ -48,6 +48,15 @@ export interface ApiServerOptions {
    * deployment with a persistent store leaves this "enabled".
    */
   campaigns?: "enabled" | "read-only";
+  /**
+   * Target registration capability, same reasoning as campaigns:
+   * registration writes to the same seeded per-instance store, so on a
+   * deployment that is read-only for campaigns a registered target
+   * would be listed by one instance and "not found" by the next.
+   * Defaults to the campaigns mode unless set explicitly
+   * (QG_TARGETS_MODE=read-only forces it on its own).
+   */
+  targets?: "enabled" | "read-only";
 }
 
 const CAMPAIGNS_READ_ONLY_REASON =
@@ -55,9 +64,18 @@ const CAMPAIGNS_READ_ONLY_REASON =
   "across instances, so a campaign started here could not be kept or shown in a target's history. " +
   "New campaigns run on the local runner (README: Reproduce — with expected output).";
 
+const TARGETS_READ_ONLY_REASON =
+  "This deployment serves the recorded targets from a seeded store that is not persistent " +
+  "across instances, so a target registered here could not be kept — its page would not be " +
+  "found on the next read. Registration works in full on a local deployment " +
+  "(README: Reproduce — with expected output).";
+
 export function createApiServer(store: JsonStore, worker: CampaignWorker, options: ApiServerOptions = {}): Server {
   const campaignsMode =
     options.campaigns ?? (process.env.QG_CAMPAIGNS_MODE === "read-only" ? "read-only" : "enabled");
+  const targetsMode =
+    options.targets ??
+    (process.env.QG_TARGETS_MODE === "read-only" || campaignsMode === "read-only" ? "read-only" : "enabled");
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
@@ -72,11 +90,16 @@ export function createApiServer(store: JsonStore, worker: CampaignWorker, option
         return sendJson(res, 200, {
           campaigns: campaignsMode,
           ...(campaignsMode === "read-only" ? { reason: CAMPAIGNS_READ_ONLY_REASON } : {}),
+          targets: targetsMode,
+          ...(targetsMode === "read-only" ? { targetsReason: TARGETS_READ_ONLY_REASON } : {}),
         });
       }
 
       // POST /api/v1/targets
       if (method === "POST" && path === "/api/v1/targets") {
+        if (targetsMode === "read-only") {
+          return sendJson(res, 403, { error: "targets-read-only", detail: TARGETS_READ_ONLY_REASON });
+        }
         const body = await readBody(req);
         const name = typeof body.name === "string" ? body.name.trim() : "";
         const kind = (typeof body.kind === "string" ? body.kind : "evm") as TargetKind;

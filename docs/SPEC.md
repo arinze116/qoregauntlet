@@ -259,9 +259,14 @@ Engine rules:
 
 - **Per-function grade (A–F)** from that function's attack results and scanner
   classification, weighted by the value the function can reach.
-- **Campaign grade** = value-weighted aggregate, displayed with the two numbers
+- **Campaign grade** = set by the share of value at risk the attacks actually
+  moved (thresholds as implemented in `gradeFor`: A = 0 moved, B ≤ 5%,
+  C ≤ 25%, D ≤ 50%, F > 50%), displayed with the two numbers
   that matter: **value at risk** (bounty reachable by the attacker) and **value
   actually moved by the attacker** under classical-only control.
+  (Correction, 2026-12-02: this line originally said "value-weighted
+  aggregate", which the implementation never did; the text now states the
+  implemented rule, as the methodology page does.)
 - **Finding** = attack ID, function, severity (Critical / High / Medium / Low),
   plain-language explanation, transaction hash(es), scanner evidence, and the
   specific Fix Kit remediation (link to the exact pattern, §5.6).
