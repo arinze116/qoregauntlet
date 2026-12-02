@@ -1,5 +1,7 @@
 # QoreGauntlet v3 — design QA and completion report
 
+Historical report. For the latest redesign, see [v4 design QA](design-qa-v4.md).
+
 December 2, 2026 · requested: redesign every web route, build, inspect in light and dark, and publish the feature branch without merging or deploying.
 
 ## Visual comparison
