@@ -1,51 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, TriangleAlert } from "lucide-react";
 
-/** Copy a hash/address to the clipboard. Icons cross-fade (opacity, scale,
- *  blur) rather than toggling visibility (make-interfaces-feel-better §7). */
 export function CopyButton({ value, label }: { value: string; label?: string }) {
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   async function copy() {
     try {
       await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
+      setStatus("copied");
     } catch {
-      /* clipboard unavailable — the value itself is printed beside the button */
+      setStatus("failed");
     }
   }
+  const Icon = status === "copied" ? Check : status === "failed" ? TriangleAlert : Copy;
   return (
-    <button
-      type="button"
-      onClick={copy}
-      aria-label={label ?? `Copy ${value}`}
-      title={copied ? "Copied" : "Copy"}
-      className="relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-ink-3 transition-colors duration-150 hover:text-ink active:scale-[0.96]"
-    >
-      <Copy
-        size={14}
-        strokeWidth={1.75}
-        aria-hidden
-        className="copy-icon absolute"
-        style={{
-          opacity: copied ? 0 : 1,
-          transform: `scale(${copied ? 0.25 : 1})`,
-          filter: `blur(${copied ? 4 : 0}px)`,
-        }}
-      />
-      <Check
-        size={14}
-        strokeWidth={1.75}
-        aria-hidden
-        className="copy-icon absolute text-held"
-        style={{
-          opacity: copied ? 1 : 0,
-          transform: `scale(${copied ? 1 : 0.25})`,
-          filter: `blur(${copied ? 0 : 4}px)`,
-        }}
-      />
-    </button>
+    <>
+      <button type="button" onClick={copy} aria-label={label ?? "Copy value"} title={status === "copied" ? "Copied" : status === "failed" ? "Clipboard unavailable" : "Copy"} className="qg-icon-button">
+        <Icon size={16} strokeWidth={1.75} aria-hidden className={status === "copied" ? "text-held" : status === "failed" ? "text-caution" : "text-ink-3"} />
+      </button>
+      <span className="sr-only" role="status">{status === "copied" ? "Copied to clipboard" : status === "failed" ? "Clipboard unavailable. Select the text to copy it manually." : ""}</span>
+    </>
   );
 }

@@ -1,7 +1,5 @@
 import { Check, Minus, ShieldCheck, ShieldX, TriangleAlert } from "lucide-react";
-
-/** Outcome and status marks (design.md v2 §7): icon + text, never colour
- *  alone. One stroke weight (1.75) across the whole product. */
+import { environmentName } from "@/lib/format";
 
 const GRADE_CLASS: Record<string, string> = {
   A: "text-held",
@@ -15,28 +13,15 @@ export function gradeClass(letter: string | undefined): string {
   return letter ? (GRADE_CLASS[letter] ?? "text-ink") : "text-ink-3";
 }
 
-const PLATE_GRADE_CLASS: Record<string, string> = {
-  A: "text-[#3fa97c]",
-  B: "text-[#3fa97c]",
-  C: "text-[#c9a83c]",
-  D: "text-[#e5604d]",
-  F: "text-[#e5604d]",
-};
-
-/** A grade letter set in the display serif — the journal's printed verdict.
- *  `plate` uses the lighter annotation inks that hold contrast on the dark
- *  verdict plate. */
 export function GradeMark({
   letter,
-  className = "text-[2rem]",
-  plate = false,
+  className = "text-sm",
 }: {
   letter: string;
   className?: string;
-  plate?: boolean;
 }) {
-  const cls = plate ? (PLATE_GRADE_CLASS[letter] ?? "text-paper") : gradeClass(letter);
-  return <span className={`font-display font-semibold leading-none ${cls} ${className}`}>{letter}</span>;
+  const fill = /^[AB]$/.test(letter) ? "bg-wash-held" : /^[DF]$/.test(letter) ? "bg-wash-breach" : letter === "C" ? "bg-wash-caution" : "bg-inset";
+  return <span className={`inline-grid min-w-7 place-items-center rounded-sm px-1.5 py-1 font-mono font-semibold leading-none ${gradeClass(letter)} ${fill} ${className}`}>{letter}</span>;
 }
 
 type Tone = { icon: typeof ShieldX; cls: string };
@@ -88,33 +73,24 @@ export function StatusMark({
   const Icon = tone.icon;
   const live = kind === "run" && !["completed", "attested", "failed"].includes(status);
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap ${tone.cls} ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap font-semibold ${tone.cls} ${className}`}>
       {live ? (
-        <span aria-hidden className="pulse-dot inline-block h-[7px] w-[7px] rounded-full bg-current" />
+        <span aria-hidden className="inline-block size-1.5 rounded-full bg-current" />
       ) : (
         <Icon size={15} strokeWidth={1.75} aria-hidden />
       )}
-      <span className="font-mono text-[0.72rem] font-medium uppercase tracking-[0.08em]">
+      <span className="text-[0.72rem] uppercase tracking-[0.045em]">
         {status.replace(/_/g, " ")}
       </span>
     </span>
   );
 }
 
-/** Environment tag: a local result is never dressed as a testnet result. */
 export function EnvTag({ environment }: { environment: string }) {
-  if (environment === "LOCAL_ANVIL") {
-    return (
-      <span className="inline-flex items-center gap-2 border border-caution px-2 py-1 font-mono text-[0.72rem] font-medium uppercase tracking-[0.08em] text-caution">
-        <span aria-hidden className="h-[7px] w-[7px] bg-caution" />
-        Local Anvil — not a testnet result
-      </span>
-    );
-  }
+  const tone = environment === "LOCAL_ANVIL" ? "bg-wash-caution text-caution" : environment === "DIANA_TESTNET" ? "bg-wash-held text-held" : "bg-inset text-ink-2";
   return (
-    <span className="inline-flex items-center gap-2 border border-held px-2 py-1 font-mono text-[0.72rem] font-medium uppercase tracking-[0.08em] text-held">
-      <span aria-hidden className="h-[7px] w-[7px] bg-held" />
-      qorechain-diana testnet
+    <span className={`inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-sm px-2 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.065em] ${tone}`}>
+      <span aria-hidden className="size-1.5 rounded-full bg-current" />{environmentName(environment)}
     </span>
   );
 }

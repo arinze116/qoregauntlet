@@ -8,7 +8,7 @@ import { UnavailablePanel } from "./UnavailablePanel";
 type Kind = "reference-vulnerable" | "reference-hardened" | "evm";
 
 const inputCls =
-  "w-full rounded-lg border border-line bg-paper-raised px-3.5 py-2.5 font-mono text-[0.9rem] text-ink placeholder:text-ink-3 focus:border-line-strong";
+  "min-h-11 w-full rounded-[7px] border border-line-strong bg-paper-raised px-3 py-2.5 font-mono text-sm text-ink placeholder:text-ink-3 aria-invalid:border-breach";
 const labelCls = "mb-2 block text-[0.9rem] font-medium text-ink";
 const fieldErrorCls = "mt-2 text-[0.875rem] font-medium text-breach";
 
@@ -115,30 +115,33 @@ export function TargetForm() {
   return (
     <form onSubmit={submit} noValidate>
       <fieldset className="m-0 border-0 p-0">
-        <legend className={labelCls}>Target</legend>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <legend className={labelCls}>Target type</legend>
+        <div className="grid gap-2">
           {CHOICES.map((c) => {
             const Icon = c.icon;
             const selected = kind === c.kind;
             return (
               <label
                 key={c.kind}
-                className={`block cursor-pointer rounded-[10px] border bg-paper-raised p-4 transition-[border-color,box-shadow] duration-150 ${
+                className={`flex cursor-pointer items-center gap-3 rounded-[7px] border p-3 transition-colors ${
                   selected
-                    ? "border-ink shadow-[0_1px_2px_rgba(28,25,19,0.12),0_8px_20px_-12px_rgba(28,25,19,0.35)]"
+                    ? "border-held bg-wash-held"
                     : "border-line hover:border-line-strong"
                 }`}
               >
                 <input
                   type="radio"
                   name="kind"
-                  className="sr-only"
+                  value={c.kind}
+                  className="size-4 shrink-0 accent-held"
                   checked={selected}
                   onChange={() => setKind(c.kind)}
                 />
-                <Icon size={20} strokeWidth={1.75} aria-hidden className={selected ? "text-ink" : "text-ink-3"} />
-                <span className="mt-2.5 block font-display text-[1.15rem] font-medium leading-tight">{c.title}</span>
-                <span className="mt-1 block text-[0.8125rem] leading-relaxed text-ink-2">{c.sub}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{c.title}</span>
+                  <span className="mt-0.5 block text-xs text-ink-2">{c.sub}</span>
+                </span>
+                <Icon size={19} strokeWidth={1.75} aria-hidden className={selected ? "text-held" : "text-ink-3"} />
               </label>
             );
           })}
@@ -157,11 +160,11 @@ export function TargetForm() {
           onBlur={() => setTouched((t) => ({ ...t, name: true }))}
           placeholder={defaultName || "My vault"}
           className={inputCls}
-          style={{ fontFamily: "var(--font-sans)" }}
           aria-invalid={!isRef && touched.name && !!nameError}
+          aria-describedby={!isRef && touched.name && nameError ? "name-error" : undefined}
         />
         {!isRef && touched.name && nameError && (
-          <p role="alert" className={fieldErrorCls}>
+          <p id="name-error" className={fieldErrorCls}>
             {nameError}
           </p>
         )}
@@ -171,7 +174,7 @@ export function TargetForm() {
         <>
           <div className="mt-6">
             <label htmlFor="addr" className={labelCls}>
-              Contract address on diana (EVM lane)
+              Contract address on Diana testnet
             </label>
             <input
               id="addr"
@@ -182,16 +185,17 @@ export function TargetForm() {
               placeholder="0x…"
               className={inputCls}
               aria-invalid={touched.addr && !!addrError}
+              aria-describedby={touched.addr && addrError ? "addr-error" : undefined}
             />
             {touched.addr && addrError && (
-              <p role="alert" className={fieldErrorCls}>
+              <p id="addr-error" className={fieldErrorCls}>
                 {addrError}
               </p>
             )}
           </div>
           <div className="mt-6">
             <label htmlFor="proof" className={labelCls}>
-              Control proof — ML-DSA-87 signature over the registration statement (SPEC §5.1)
+              Control proof signature
             </label>
             <textarea
               id="proof"
@@ -202,9 +206,11 @@ export function TargetForm() {
               placeholder="Signature from the contract controller's registered PQ key"
               className={inputCls}
               aria-invalid={touched.proof && !!proofError}
+              aria-describedby={touched.proof && proofError ? "proof-help proof-error" : "proof-help"}
             />
+            <p id="proof-help" className="mt-1 text-xs text-ink-3">ML-DSA-87 signature over the registration statement (SPEC §5.1).</p>
             {touched.proof && proofError && (
-              <p role="alert" className={fieldErrorCls}>
+              <p id="proof-error" className={fieldErrorCls}>
                 {proofError}
               </p>
             )}
@@ -237,20 +243,20 @@ export function TargetForm() {
       )}
 
       {failure !== null && <UnavailablePanel title="This target couldn't be registered" cause={failure.cause} />}
-      <p className="mt-8">
+      <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
         <button
           type="submit"
           disabled={busy || !valid}
-          className="inline-flex min-h-[48px] items-center rounded-lg bg-ink px-6 py-3 text-[1rem] font-semibold text-paper shadow-[0_1px_2px_rgba(28,25,19,0.25),0_6px_16px_-8px_rgba(28,25,19,0.5)] transition-[transform,box-shadow,background-color] duration-150 ease-out hover:-translate-y-px active:scale-[0.96] disabled:cursor-not-allowed disabled:bg-ink-3 disabled:shadow-none"
+          className="qg-button qg-button-primary"
         >
           {busy ? <span className="font-mono text-[0.9rem]">REGISTERING…</span> : "Register target"}
         </button>
         {!isRef && !valid && (
-          <span className="ml-4 text-[0.875rem] text-ink-2">
+          <span className="text-sm text-ink-2">
             Complete the name, a valid diana address, the control proof and the acknowledgement to register.
           </span>
         )}
-      </p>
+      </div>
     </form>
   );
 }

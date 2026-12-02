@@ -35,8 +35,8 @@ export function SurfaceTable({
           {note}
         </p>
       )}
-      <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-[0.9375rem]">
+      <div className="table-scroll" tabIndex={0} role="region" aria-label="Contract surface table">
+      <table className="qg-table">
         <thead>
           <tr className="border-b border-line-strong text-left font-mono text-[0.72rem] uppercase tracking-[0.1em] text-ink-3">
             <th className="py-2 pr-4 font-medium">Function</th>

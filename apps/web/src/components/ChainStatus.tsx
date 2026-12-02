@@ -24,7 +24,7 @@ function fmtReadTime(ts: number): string {
  *  of the last successful read, and a stale marker when that read is
  *  older than two poll intervals or the latest polls are failing. */
 export function ChainStatus() {
-  const [lastRead, setLastRead] = useState<{ height: string; at: number } | null>(null);
+  const [lastRead, setLastRead] = useState<{ height: string; at: string; receivedAt: number } | null>(null);
   const [failed, setFailed] = useState(false);
   const [now, setNow] = useState(() => Date.now());
 
@@ -35,8 +35,8 @@ export function ChainStatus() {
         .then((r) => r.json())
         .then((d) => {
           if (!live) return;
-          if (d && typeof d.height === "string" && !d.error) {
-            setLastRead({ height: d.height, at: Date.now() });
+          if (d && typeof d.height === "string" && typeof d.readAt === "string" && Number.isFinite(Date.parse(d.readAt)) && !d.error) {
+            setLastRead({ height: d.height, at: d.readAt, receivedAt: Date.now() });
             setFailed(false);
           } else {
             setFailed(true);
@@ -58,21 +58,22 @@ export function ChainStatus() {
 
   if (!lastRead) {
     return (
-      <span className="font-mono text-[0.75rem] uppercase tracking-[0.08em] text-ink-3">
-        {failed ? "Diana — chain read failed" : "Diana — reading…"}
+      <span className={`text-xs ${failed ? "text-caution" : "text-ink-3"}`}>
+        {failed ? "Diana testnet · chain read failed" : "Diana testnet · reading…"}
       </span>
     );
   }
 
-  const stale = failed || now - lastRead.at > STALE_MS;
+  const stale = failed || now - lastRead.receivedAt > STALE_MS;
   return (
-    <span className="tnum inline-flex items-center gap-2 font-mono text-[0.75rem] uppercase tracking-[0.08em] text-ink-2">
+    <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink-2">
       <span
         aria-hidden
-        className={`inline-block h-[7px] w-[7px] rounded-full ${stale ? "bg-caution" : "pulse-dot bg-held"}`}
+        className={`inline-block size-1.5 rounded-full ${stale ? "bg-caution" : "bg-held"}`}
       />
-      Diana · block {lastRead.height} · read {fmtReadTime(lastRead.at)} WAT
-      {stale && <span className="font-semibold text-caution">· stale</span>}
+      <span>Diana testnet</span><span className="font-mono">Block {lastRead.height}</span>
+      <time dateTime={lastRead.at} title={lastRead.at}>Read {fmtReadTime(Date.parse(lastRead.at))} WAT</time>
+      {stale && <span className="font-semibold text-caution">Stale</span>}
     </span>
   );
 }

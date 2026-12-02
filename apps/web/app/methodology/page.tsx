@@ -1,6 +1,6 @@
 import { ATTACKS } from "@/lib/catalogue";
 import { SectionHead } from "@/components/Section";
-import { WindowFigure } from "@/components/WindowFigure";
+import { GradeMark, StatusMark } from "@/components/marks";
 
 export const dynamic = "force-dynamic";
 
@@ -21,15 +21,21 @@ const SCORING: Array<[string, string]> = [
 
 export default function Methodology() {
   return (
-    <>
-      <header className="border-b-2 border-line-strong pb-10">
-        <h1 className="max-w-[18ch] font-display text-[2.9rem] font-medium leading-[1.04] tracking-[-0.015em] text-balance md:text-[4.25rem]">
-          Threat model, catalogue, scoring
-        </h1>
+    <div className="shell pt-8 md:pt-12">
+      <header className="page-header">
+        <p className="eyebrow mb-2 text-held">Campaign protocol</p>
+        <h1 className="page-title">Methodology</h1>
+        <p className="page-intro"><strong className="text-ink">A stolen classical key must move 0 funds against a PQ-hardened contract.</strong> This is the invariant QoreGauntlet measures. A campaign is not a general security audit.</p>
       </header>
+      <nav aria-label="Methodology sections" className="flex flex-wrap gap-x-5 border-y border-line text-sm font-semibold text-held">
+        <a href="#threat-model" className="u-draw inline-flex min-h-11 items-center">Threat model</a>
+        <a href="#catalogue" className="u-draw inline-flex min-h-11 items-center">Catalogue</a>
+        <a href="#scoring" className="u-draw inline-flex min-h-11 items-center">Scoring</a>
+        <a href="#limits" className="u-draw inline-flex min-h-11 items-center">Limitations</a>
+      </nav>
 
-      <article className="mt-12 max-w-[68ch]">
-        <h2 className="font-display text-[1.75rem] font-medium">The threat model</h2>
+      <article id="threat-model" className="mt-8 max-w-[72ch] space-y-3">
+        <h2 className="text-2xl font-semibold tracking-tight">Threat model</h2>
         <p className="leading-relaxed text-ink-2">
           The Q-Day attacker holds the victim account&rsquo;s classical secp256k1 private key — simulating
           both quantum derivation of that key and ordinary key theft; the defences are identical. The
@@ -43,7 +49,7 @@ export default function Methodology() {
           assumed.
         </p>
 
-        <h2 className="mt-12 font-display text-[1.75rem] font-medium">Why the application layer</h2>
+        <h2 className="mt-8 text-2xl font-semibold tracking-tight">Why test the contract?</h2>
         <p className="leading-relaxed text-ink-2">
           QoreChain admits an EVM transaction only from an account with a registered ML-DSA-87 key and an
           open authorisation window. Inside that window, however, the transaction is signed with the
@@ -52,18 +58,18 @@ export default function Methodology() {
           as its classical key, whatever the chain underneath guarantees. QoreGauntlet measures that gap,
           per function.
         </p>
-        <div className="my-8">
-          <WindowFigure />
-        </div>
       </article>
 
-      <section className="mt-14">
-        <SectionHead title="The catalogue" note="twelve attacks, fixed order, each with a stated success test" />
-        <p className="max-w-[68ch] leading-relaxed text-ink-2">
-          A run is reproducible from its manifest: target, start block, catalogue version, drill account.
-        </p>
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full border-collapse text-[0.9375rem]">
+      <section id="catalogue" className="mt-10">
+        <SectionHead title="Attack catalogue" note={`${ATTACKS.length} attacks in fixed order`} />
+        <p className="max-w-[68ch] leading-relaxed text-ink-2">The manifest records the target, start block, catalogue version, and drill account. The static scan identifies potential weaknesses; runtime outcomes show what happened, and attestation binds the recorded report to the registry.</p>
+        <dl className="panel panel-pad mt-4 grid gap-4 md:grid-cols-3">
+          <div><dt><StatusMark status="SUCCEEDED" /></dt><dd className="mt-1 text-sm text-ink-2">The attack met its success criterion.</dd></div>
+          <div><dt><StatusMark status="REFUSED" /></dt><dd className="mt-1 text-sm text-ink-2">The attack was blocked.</dd></div>
+          <div><dt><StatusMark status="NOT_APPLICABLE" /></dt><dd className="mt-1 text-sm text-ink-2">The scenario does not apply to this run.</dd></div>
+        </dl>
+        <div className="table-scroll mt-4" tabIndex={0} role="region" aria-label="Attack catalogue table">
+          <table className="qg-table">
             <thead>
               <tr className="border-b border-line-strong text-left font-mono text-[0.72rem] uppercase tracking-[0.1em] text-ink-3">
                 <th className="py-2 pr-4 font-medium">ID</th>
@@ -85,6 +91,7 @@ export default function Methodology() {
                       </span>
                     )}
                     <span className="mt-1 block leading-relaxed text-ink-2 lg:hidden">{a.description}</span>
+                    <span className="mt-1 block text-xs leading-relaxed text-ink-2 md:hidden"><strong>Success test:</strong> {a.successTest}</span>
                   </td>
                   <td className={`py-3 pr-4 font-mono text-[0.8rem] font-medium uppercase tracking-[0.06em] ${SEV_TEXT[a.severity] ?? ""}`}>
                     {a.severity}
@@ -98,27 +105,26 @@ export default function Methodology() {
         </div>
       </section>
 
-      <section className="mt-14 grid gap-12 lg:grid-cols-2">
-        <div>
+      <section className="mt-10 grid gap-8 lg:grid-cols-2">
+        <div id="scoring">
           <SectionHead title="Scoring" />
           <p className="max-w-[62ch] leading-relaxed text-ink-2">
             The campaign grade is a value-weighted aggregate of the per-function results, and it is always
-            published next to the two numbers it summarises: value at risk and value actually moved by the
-            attacker under classical-only control. A grade without its two numbers is not published anywhere
-            in this product.
+            explained by two numbers: value at risk and value actually moved under classical-only control.
+            Both amounts are shown in the campaign verdict and on the leaderboard.
           </p>
-          <table className="mt-5 w-full max-w-[26rem] border-collapse text-[0.9375rem]">
+          <table className="qg-table panel mt-4" aria-label="Campaign grade thresholds">
             <tbody>
               {SCORING.map(([g, rule]) => (
                 <tr key={g} className="border-b border-line">
-                  <td className="py-2 pr-6 font-display text-[1.3rem] font-semibold">{g}</td>
+                  <td><GradeMark letter={g} /></td>
                   <td className="py-2">{rule}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <div>
+        <div id="limits">
           <SectionHead title="Limitations, stated plainly" />
           <div className="max-w-[62ch] space-y-4 leading-relaxed text-ink-2">
             <p className="mt-0">
@@ -143,6 +149,6 @@ export default function Methodology() {
           </div>
         </div>
       </section>
-    </>
+    </div>
   );
 }

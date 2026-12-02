@@ -2,144 +2,124 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Two designed token sets (design.md v2 §4). Light is warm journal paper;
-   dark is its own cool ink "night room" — not the light palette darkened.
-   Tailwind colours below are `inline` references to these variables, so a
-   theme switch re-skins every utility at once. */
 :root {
-  --paper: #f6f3ec;
-  --paper-raised: #fdfbf7;
-  --plate: #171410;
-  --plate-ink: #f6f3ec;
-  --ink: #1c1913;
-  --ink-2: #5a5344;
-  --ink-3: #8b8271;
-  --line: #dcd4c2;
-  --line-strong: #b9af97;
-  --breach: #bc2a1a;
-  --held: #14684a;
-  --caution: #96690a;
-  --grade-c: #7d6414;
-  --wash-breach: rgba(188, 42, 26, 0.07);
+  color-scheme: light;
+  --paper: #f4f7f6;
+  --paper-raised: #ffffff;
+  --inset: #eef3f1;
+  --ink: #14231d;
+  --ink-2: #3f544b;
+  --ink-3: #52665d;
+  --line: #d6e2db;
+  --line-strong: #9eb2a7;
+  --action: #15503d;
+  --on-action: #ffffff;
+  --held: #146747;
+  --breach: #a52d34;
+  --caution: #795309;
+  --wash-held: #e5f4eb;
+  --wash-breach: #fbecee;
+  --wash-caution: #fff3d9;
 }
 
 .dark {
-  --paper: #0e0f11;
-  --paper-raised: #17181c;
-  --plate: #050607;
-  --plate-ink: #f6f3ec;
-  --ink: #f2efe6;
-  --ink-2: #b9b3a5;
-  --ink-3: #8e887b;
-  --line: #26282d;
-  --line-strong: #3e4046;
-  --breach: #e5604d;
-  --held: #3fa97c;
-  --caution: #d9a83c;
-  --grade-c: #c9a83c;
-  --wash-breach: rgba(229, 96, 77, 0.12);
+  color-scheme: dark;
+  --paper: #101614;
+  --paper-raised: #171f1c;
+  --inset: #202c27;
+  --ink: #edf7f1;
+  --ink-2: #b5c9be;
+  --ink-3: #98aea2;
+  --line: #2d3d34;
+  --line-strong: #52685d;
+  --action: #a1ebc5;
+  --on-action: #102c21;
+  --held: #8ce5b6;
+  --breach: #ff9ba0;
+  --caution: #f2ce81;
+  --wash-held: #1e382b;
+  --wash-breach: #40292d;
+  --wash-caution: #3a3020;
 }
 
 @theme inline {
   --color-paper: var(--paper);
   --color-paper-raised: var(--paper-raised);
-  --color-plate: var(--plate);
-  --color-plate-ink: var(--plate-ink);
+  --color-inset: var(--inset);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
-  --color-breach: var(--breach);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
   --color-held: var(--held);
+  --color-breach: var(--breach);
   --color-caution: var(--caution);
-  --color-grade-c: var(--grade-c);
-
-  --font-display: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
-  --font-sans: var(--font-archivo), system-ui, -apple-system, sans-serif;
+  --color-grade-c: var(--caution);
+  --color-wash-held: var(--wash-held);
+  --color-wash-breach: var(--wash-breach);
+  --color-wash-caution: var(--wash-caution);
+  --font-display: var(--font-archivo), system-ui, sans-serif;
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
   --font-mono: var(--font-spline-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-html {
-  background: var(--paper);
-  scrollbar-color: var(--line-strong) var(--paper);
+@layer base {
+  html { scrollbar-color: var(--line-strong) var(--paper); }
+  body { -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--wash-held); }
+  :focus-visible { outline: 2px solid var(--held); outline-offset: 2px; }
 }
 
-body {
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-::selection {
-  background: color-mix(in srgb, var(--breach) 18%, transparent);
-}
-
-:focus-visible {
-  outline: 2px solid var(--breach);
-  outline-offset: 2px;
-}
-
-/* Numbers that can change never shift layout. */
-.tnum {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Link underline draws from the left (interruptible transition, never `all`). */
-.u-draw {
-  text-decoration: none;
-  background-image: linear-gradient(currentColor, currentColor);
-  background-size: 0% 1px;
-  background-repeat: no-repeat;
-  background-position: 0 100%;
-  transition: background-size 160ms ease-out;
-}
-.u-draw:hover {
-  background-size: 100% 1px;
-}
-
-/* The Strip: the moved segment grows once on load. */
-@keyframes strip-grow {
-  from {
-    transform: scaleX(0);
+@layer components {
+  .shell { width: min(100%, 80rem); margin-inline: auto; padding-inline: 1.25rem; }
+  .page-header { margin-block-end: 2rem; }
+  .page-title { font-size: clamp(2.15rem, 5vw, 3rem); font-weight: 650; line-height: 1.07; letter-spacing: -.045em; overflow-wrap: anywhere; }
+  .page-intro { max-width: 62ch; margin-block-start: .875rem; color: var(--ink-2); line-height: 1.6; }
+  .eyebrow { font-size: .72rem; font-weight: 650; text-transform: uppercase; letter-spacing: .09em; }
+  .panel { min-width: 0; border: 1px solid var(--line); border-radius: .75rem; background: var(--paper-raised); }
+  .panel-pad { padding: clamp(1rem, 3vw, 1.5rem); }
+  .qg-button, .qg-icon-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    min-height: 2.75rem; border: 1px solid var(--line-strong); border-radius: .4375rem;
+    background: var(--paper-raised); color: var(--ink); font-size: .875rem; font-weight: 600;
+    transition: background-color 140ms, color 140ms, border-color 140ms;
   }
-  to {
-    transform: scaleX(1);
+  .qg-button { padding-inline: .875rem; }
+  .qg-icon-button { width: 2.75rem; flex: none; border-color: transparent; background: transparent; }
+  .qg-button:hover:not(:disabled), .qg-icon-button:hover:not(:disabled) { background: var(--inset); }
+  .qg-button:active:not(:disabled), .qg-icon-button:active:not(:disabled) { border-color: var(--held); }
+  .qg-button-primary { border-color: var(--action); background: var(--action); color: var(--on-action); }
+  .qg-button-primary:hover:not(:disabled) { background: color-mix(in srgb, var(--action) 90%, var(--on-action)); }
+  .qg-button:disabled { cursor: not-allowed; border-color: var(--line); background: var(--inset); color: var(--ink-3); }
+  .skip-link { position: absolute; inset: 0 auto auto 1rem; z-index: 10; }
+  .skip-link:not(:focus) { clip-path: inset(50%); }
+  .u-draw { text-underline-offset: .2em; }
+  .u-draw:hover { text-decoration: underline; }
+  .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: .75rem; background: var(--paper-raised); }
+  .qg-table { width: 100%; border-collapse: collapse; text-align: left; font-size: .875rem; }
+  .qg-table th, .qg-table td { padding: .7rem .75rem; }
+  .qg-table th { background: var(--inset); color: var(--ink-3); font-size: .71875rem; font-weight: 650; }
+  .qg-table tbody tr { border-top: 1px solid var(--line); }
+  .qg-table tbody tr:hover { background: color-mix(in srgb, var(--inset) 55%, var(--paper-raised)); }
+  .proof-panel { box-shadow: 0 8px 28px -20px #0d2e2157; }
+  .tnum, .font-mono { font-variant-numeric: tabular-nums; }
+  @media (max-width: 639px) {
+    .compact-table { table-layout: fixed; }
+    .compact-table th, .compact-table td { padding-inline: .375rem; }
+    .compact-table th:nth-child(1) { width: 11%; }
+    .compact-table th:nth-child(2) { width: 36%; }
+    .compact-table th:nth-child(3) { width: 14%; }
+    .proof-table th, .proof-table td { padding: .4rem .5rem; }
+    .proof-table th:first-child, .proof-table td:first-child { padding-inline-start: .875rem; }
+    .proof-table th:last-child, .proof-table td:last-child { padding-inline-end: .875rem; }
   }
-}
-.strip-fill {
-  transform-origin: left center;
-  animation: strip-grow 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* Live status dot (chain readout, running campaigns). */
-@keyframes qg-pulse {
-  0%,
-  100% {
-    opacity: 1;
+  @media (min-width: 768px) {
+    .shell { padding-inline: 2.25rem; }
+    .qg-table th, .qg-table td { padding-inline: 1rem; }
   }
-  50% {
-    opacity: 0.25;
-  }
-}
-.pulse-dot {
-  animation: qg-pulse 1.6s ease-in-out infinite;
-}
-
-/* Copy-button and theme-toggle icon cross-fade (opacity/scale/blur). */
-.copy-icon {
-  transition:
-    opacity 180ms cubic-bezier(0.2, 0, 0, 1),
-    transform 180ms cubic-bezier(0.2, 0, 0, 1),
-    filter 180ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .strip-fill,
-  .pulse-dot {
-    animation: none;
-  }
-  .u-draw,
-  .copy-icon {
-    transition: none;
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   }
 }
