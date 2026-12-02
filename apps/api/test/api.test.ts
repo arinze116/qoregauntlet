@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Server } from "node:http";
 import type { RunReport } from "@qoregauntlet/shared";
-import { JsonStore } from "../src/store.js";
+import { JsonStore, type Run, type Target } from "../src/store.js";
 import { CampaignWorker, type CampaignRunner } from "../src/worker.js";
 import { createApiServer } from "../src/server.js";
 import { reportHash } from "../src/hash.js";
@@ -39,6 +39,33 @@ const fakeReport: RunReport = {
 
 const fakeRunner: CampaignRunner = async () => fakeReport;
 
+/** Diana test double: a DIANA_TESTNET-labelled report + attestation.
+ *  Verifies routing, persistence and the attested-run shape — never
+ *  presented anywhere as a real campaign (the production runner spawns
+ *  the testnet pipeline; the seed path exercises the real chain). */
+const fakeDianaReport: RunReport = {
+  ...fakeReport,
+  manifest: { ...fakeReport.manifest, environment: "DIANA_TESTNET", chainId: 9800 },
+  valueAtRiskWei: "1000000000000000000",
+  valueMovedWei: "0",
+  grade: 10,
+  gradeLetter: "A",
+};
+
+const fakeDianaRunner = async (target: Target) => {
+  const kinds = [...new Set([target.kind, "reference-vulnerable" as const, "reference-hardened" as const])];
+  return kinds.map((kind) => ({
+    kind,
+    report: fakeDianaReport,
+    attestation: {
+      registry: "0x17a51c21d4d70fe6ad6cf9904bf6e7acc608dfbd",
+      registryRunId: "0x" + "ab".repeat(32),
+      recordTx: "0x" + "cd".repeat(32),
+      attestTx: "0x" + "ef".repeat(32),
+    },
+  }));
+};
+
 let server: Server;
 let base: string;
 let dir: string;
@@ -47,7 +74,7 @@ let store: JsonStore;
 beforeAll(async () => {
   dir = mkdtempSync(join(tmpdir(), "qg-api-test-"));
   store = new JsonStore(join(dir, "store.json"));
-  const worker = new CampaignWorker(store, fakeRunner);
+  const worker = new CampaignWorker(store, fakeRunner, fakeDianaRunner);
   server = createApiServer(store, worker);
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const addr = server.address();
@@ -70,6 +97,10 @@ async function api(method: string, path: string, body?: unknown) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   return { status: res.status, json: (await res.json()) as Record<string, never> };
+}
+
+function referenceTarget(name: string, options: Partial<Pick<Target, "sourceUrl" | "leaderboardOptIn">> = {}) {
+  return store.createTarget({ name, kind: "reference-hardened", categoryUse: "reference", leaderboardOptIn: false, ...options });
 }
 
 describe("targets", () => {
@@ -155,7 +186,8 @@ describe("runs and reports", () => {
 
     const runRes = await api("POST", `/api/v1/targets/${targetId}/runs`, { sealedDrillKey: "must-never-be-stored" });
     expect(runRes.status).toBe(202);
-    const run = (runRes.json as { run: { id: string } }).run;
+    const run = (runRes.json as { run: Run }).run;
+    expect(run.environment).toBe("LOCAL_ANVIL");
     await worker().drain();
 
     const runGet = await api("GET", `/api/v1/runs/${run.id}`);
@@ -187,12 +219,13 @@ describe("runs and reports", () => {
     });
     const targetId = (created.json as { target: { id: string } }).target.id;
     const runRes = await api("POST", `/api/v1/targets/${targetId}/runs`, {});
-    const run = (runRes.json as { run: { id: string } }).run;
+    const run = (runRes.json as { run: Run }).run;
+    expect(run.environment).toBe("DIANA_TESTNET");
     await worker().drain();
     const runGet = await api("GET", `/api/v1/runs/${run.id}`);
     const done = (runGet.json as { run: { status: string; error: string } }).run;
     expect(done.status).toBe("failed");
-    expect(done.error).toContain("funded qorechain-diana testnet account");
+    expect(done.error).toContain("deployed through the gauntlet pipeline");
     const reportRes = await api("GET", `/api/v1/runs/${run.id}/report`);
     expect(reportRes.status).toBe(404);
   });
@@ -203,5 +236,129 @@ describe("runs and reports", () => {
     const entries = (json as { entries: { gradeLetter: string }[] }).entries;
     expect(entries.length).toBeGreaterThanOrEqual(1);
     expect(entries[0].gradeLetter).toBe("F");
+  });
+});
+
+describe("campaign admission and ranking", () => {
+  it("accepts a Diana environment override for a reference target", async () => {
+    const target = await referenceTarget("Diana override");
+    const res = await api("POST", `/api/v1/targets/${target.id}/runs`, { environment: "DIANA_TESTNET" });
+    expect(res.status).toBe(202);
+    expect((res.json as { run: Run }).run.environment).toBe("DIANA_TESTNET");
+    await worker().drain();
+  });
+
+  it("accepts a local environment override for an evm target but does not run it", async () => {
+    const target = await store.createTarget({ name: "Own vault", kind: "evm", categoryUse: "own project", leaderboardOptIn: false });
+    const res = await api("POST", `/api/v1/targets/${target.id}/runs`, { environment: "LOCAL_ANVIL" });
+    expect(res.status).toBe(202);
+    const run = (res.json as { run: Run }).run;
+    expect(run.environment).toBe("LOCAL_ANVIL");
+    await worker().drain();
+    expect(store.getRun(run.id)).toMatchObject({ status: "failed", error: expect.stringContaining("Local campaigns") });
+    expect(store.getReport(run.id)).toBeUndefined();
+  });
+
+  it("rejects invalid environments without creating a run", async () => {
+    const target = await referenceTarget("Invalid environment");
+    const path = `/api/v1/targets/${target.id}/runs`;
+    for (const environment of [null, "MAINNET", 9800, {}]) {
+      const res = await api("POST", path, { environment });
+      expect(res.status).toBe(400);
+    }
+    expect(store.listRuns(target.id)).toHaveLength(0);
+  });
+
+  it("executes a Diana run through the diana runner and stores it attested, with its sibling runs", async () => {
+    const target = await referenceTarget("Diana execution");
+    const run = await store.createRun(target.id, "DIANA_TESTNET");
+    worker().enqueue(run.id);
+    await worker().drain();
+    const done = store.getRun(run.id);
+    expect(done?.status).toBe("attested");
+    expect(done?.gradeLetter).toBe("A");
+    expect(done?.attestation?.registry).toBe("0x17a51c21d4d70fe6ad6cf9904bf6e7acc608dfbd");
+    expect(done?.registryTx).toBe(done?.attestation?.recordTx);
+    const stored = store.getReport(run.id);
+    expect(stored?.report.manifest.environment).toBe("DIANA_TESTNET");
+    expect(stored?.reportHash).toBe(reportHash(fakeDianaReport));
+    // The coupled campaign also produced the sibling kind's run.
+    const siblingTarget = store.findTargetByKind("reference-vulnerable");
+    expect(siblingTarget).toBeTruthy();
+    const siblingRuns = store.listRuns(siblingTarget!.id).filter((r) => r.environment === "DIANA_TESTNET");
+    expect(siblingRuns.some((r) => r.status === "attested")).toBe(true);
+  });
+
+  it("counts Diana admissions against a UTC daily cap and leaves local runs uncapped", async () => {
+    const capStore = new JsonStore(join(dir, "daily-cap.json"));
+    const capWorker = new CampaignWorker(capStore, fakeRunner, fakeDianaRunner);
+    const capTarget = await capStore.createTarget({ name: "UTC cap", kind: "reference-hardened", categoryUse: "reference", leaderboardOptIn: false });
+    vi.stubEnv("QG_DIANA_DAILY_CAP", "1");
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-12-01T23:59:59.999Z"));
+      await capStore.createRun(capTarget.id, "DIANA_TESTNET");
+      await capStore.createRun(capTarget.id, "LOCAL_ANVIL");
+      vi.setSystemTime(new Date("2026-12-02T00:00:00.000Z"));
+      const local = await capStore.createRun(capTarget.id, "LOCAL_ANVIL");
+      const first = await capStore.createRun(capTarget.id, "DIANA_TESTNET");
+      capWorker.enqueue(first.id);
+      await capWorker.drain();
+      expect(first.error ?? "").not.toContain("daily diana campaign cap reached");
+
+      const overflow = await capStore.createRun(capTarget.id, "DIANA_TESTNET");
+      capWorker.enqueue(overflow.id);
+      capWorker.enqueue(local.id);
+      await capWorker.drain();
+      expect(overflow.error).toBe("daily diana campaign cap reached");
+      expect(overflow.status).toBe("failed");
+      expect(capStore.getReport(overflow.id)).toBeUndefined();
+      expect(local.status).toBe("completed");
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("returns queue-full at eight active runs and admits a run when a slot opens", async () => {
+    const sourceUrl = "https://example.invalid/queue-cap";
+    const target = await referenceTarget("Queue cap", { sourceUrl });
+    const statuses = ["queued", "attacking", "scanning", "scoring", "recording", "queued", "attacking", "queued"] as const;
+    const activeRuns = await Promise.all(statuses.map(async (status) => {
+      const run = await store.createRun(target.id, "LOCAL_ANVIL");
+      return store.updateRun(run.id, { status });
+    }));
+
+    const path = `/api/v1/targets/${target.id}/runs`;
+    const full = await api("POST", path);
+    expect(full.status).toBe(429);
+    expect(full.json).toMatchObject({ error: "queue-full" });
+    const webhook = await api("POST", "/api/v1/webhooks/github", { repositoryUrl: sourceUrl });
+    expect(webhook.status).toBe(429);
+    expect(webhook.json).toMatchObject({ error: "queue-full" });
+    expect(store.listRuns(target.id)).toHaveLength(8);
+
+    await store.updateRun(activeRuns[0].id, { status: "failed" });
+    expect((await api("POST", path)).status).toBe(202);
+    await worker().drain();
+  });
+
+  it("breaks leaderboard ties by oldest finish, then by name, with missing dates last", async () => {
+    const earlier = "2026-12-01T10:00:00.000Z";
+    const later = "2026-12-01T11:00:00.000Z";
+    const rows = [["A Later", later], ["Z Earlier", earlier], ["B Earlier", earlier], ["A Undated", undefined]] as const;
+    const targetIds = new Set<string>();
+    for (const [name, finishedAt] of rows) {
+      const target = await referenceTarget(name, { leaderboardOptIn: true });
+      targetIds.add(target.id);
+      const run = await store.createRun(target.id, "LOCAL_ANVIL");
+      await store.updateRun(run.id, { status: "completed", grade: 10, valueMovedWei: "0", valueAtRiskWei: "1", finishedAt });
+    }
+
+    const res = await api("GET", "/api/v1/leaderboard");
+    expect(res.status).toBe(200);
+    const { entries } = res.json as { entries: { targetId: string; targetName: string }[] };
+    expect(entries.filter((entry) => targetIds.has(entry.targetId)).map((entry) => entry.targetName))
+      .toEqual(["B Earlier", "Z Earlier", "A Later", "A Undated"]);
   });
 });

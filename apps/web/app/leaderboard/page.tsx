@@ -15,7 +15,7 @@ export default async function Leaderboard() {
         <h1 className="page-title">Leaderboard</h1>
         <p className="page-intro">Compare how much value a stolen classical key moved in each target’s latest attested campaign. Where no attested run exists, the latest completed local result is shown and labelled.</p>
       </header>
-      <p className="mb-4 rounded-lg border border-line bg-inset px-4 py-3 text-sm text-ink-2"><strong className="text-ink">Ranking rule:</strong> grade first (A before F), then value moved (ascending), then value at risk (descending), then name.</p>
+      <p className="mb-4 rounded-lg border border-line bg-inset px-4 py-3 text-sm text-ink-2"><strong className="text-ink">Ranking rule:</strong> grade first (A before F), then value moved (ascending), then value at risk (descending), then finished (oldest first), then name. Amounts compare within each environment's own unit (QOR on diana, ETH locally).</p>
       {entries.length ? (
         <div className="table-scroll" tabIndex={0} role="region" aria-label="Ranked campaigns">
           <table className="qg-table compact-table">

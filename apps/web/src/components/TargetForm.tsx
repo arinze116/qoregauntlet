@@ -253,9 +253,10 @@ export function TargetForm({ targetsReadOnly = false }: { targetsReadOnly?: bool
               A campaign against your own contract runs from a fresh testnet drill account whose classical
               key you deliberately hand to the attacker engine — the same model as the official Q-Day
               Drill. Use only an account that has never held mainnet funds. The key is held in worker memory
-              during the run and is never stored. Note: live diana campaigns are currently blocked in this
-              deployment — they need a funded testnet account (see the target page after registering). Local
-              campaigns against the reference targets work in full.
+              during the run and is never stored. Note: a campaign attacks through the gauntlet target
+              interface, so your contract must be deployed as a gauntlet target through the project
+              pipeline before a campaign can run against it (Methodology: running against your own
+              contract). Reference targets run in full from this site, on diana and on a local chain.
             </p>
             <label htmlFor="ack" className="mt-3 flex min-h-11 cursor-pointer items-start gap-3 py-2 leading-relaxed">
               <input

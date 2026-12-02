@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import type { JsonStore, TargetKind } from "./store.js";
+import type { JsonStore, Run, Target, TargetKind } from "./store.js";
 import { CampaignWorker } from "./worker.js";
 
 /**
@@ -16,6 +16,9 @@ import { CampaignWorker } from "./worker.js";
 
 const ADDRESS_RE = /^0x[0-9a-fA-F]{40}$/;
 const QOR_ADDRESS_RE = /^qor1[0-9a-z]{38,}$/;
+const RUN_QUEUE_CAP = 8;
+const ACTIVE_RUN_STATUSES = new Set<Run["status"]>(["queued", "attacking", "scanning", "scoring", "recording"]);
+const QUEUE_FULL = { error: "queue-full", detail: `The campaign queue is full (${RUN_QUEUE_CAP} active runs).` };
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
   const payload = JSON.stringify(body);
@@ -76,6 +79,13 @@ export function createApiServer(store: JsonStore, worker: CampaignWorker, option
   const targetsMode =
     options.targets ??
     (process.env.QG_TARGETS_MODE === "read-only" || campaignsMode === "read-only" ? "read-only" : "enabled");
+
+  function createRunIfRoom(target: Target, environment?: Run["environment"]): Promise<Run> | undefined {
+    const activeRuns = store.listRuns().filter((run) => ACTIVE_RUN_STATUSES.has(run.status));
+    if (activeRuns.length >= RUN_QUEUE_CAP) return undefined;
+    return store.createRun(target.id, environment ?? (target.kind === "evm" ? "DIANA_TESTNET" : "LOCAL_ANVIL"));
+  }
+
   return createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
@@ -165,13 +175,22 @@ export function createApiServer(store: JsonStore, worker: CampaignWorker, option
         }
         const target = store.getTarget(createRunMatch[1]);
         if (!target) return sendJson(res, 404, { error: "target not found" });
-        const body = await readBody(req);
+        const body = await readBody(req).catch(() => undefined);
+        if (!body || typeof body !== "object" || Array.isArray(body)) {
+          return sendJson(res, 400, { error: "run body must be a JSON object" });
+        }
+        const { environment } = body;
+        if (environment !== undefined && environment !== "LOCAL_ANVIL" && environment !== "DIANA_TESTNET") {
+          return sendJson(res, 400, { error: "environment must be LOCAL_ANVIL or DIANA_TESTNET" });
+        }
         // SPEC §9.3: a sealed drill-key payload is accepted by the
         // transport and discarded here — it is never persisted, logged,
         // or attached to the run record. Local reference campaigns do
         // not need one at all.
         if ("sealedDrillKey" in body) delete body.sealedDrillKey;
-        const run = await store.createRun(target.id, target.kind === "evm" ? "DIANA_TESTNET" : "LOCAL_ANVIL");
+        const pendingRun = createRunIfRoom(target, environment);
+        if (!pendingRun) return sendJson(res, 429, QUEUE_FULL);
+        const run = await pendingRun;
         worker.enqueue(run.id);
         return sendJson(res, 202, { run });
       }
@@ -221,12 +240,6 @@ export function createApiServer(store: JsonStore, worker: CampaignWorker, option
               finishedAt: run.finishedAt,
             }];
           })
-          // Ranking rule (stated on the leaderboard page): grade first
-          // (A before F), then value moved ascending, then value at risk
-          // descending, then name — fully deterministic. (The previous
-          // comparator's ternary swallowed the grade difference, so any
-          // pair with different grades compared "a first" and the order
-          // depended on input order.)
           .sort((a, b) => {
             const byGrade = (a.grade ?? 99) - (b.grade ?? 99);
             if (byGrade !== 0) return byGrade;
@@ -236,6 +249,11 @@ export function createApiServer(store: JsonStore, worker: CampaignWorker, option
             const riskA = BigInt(a.valueAtRiskWei ?? "0");
             const riskB = BigInt(b.valueAtRiskWei ?? "0");
             if (riskA !== riskB) return riskA > riskB ? -1 : 1;
+            if (a.finishedAt !== b.finishedAt) {
+              if (a.finishedAt === undefined) return 1;
+              if (b.finishedAt === undefined) return -1;
+              return a.finishedAt.localeCompare(b.finishedAt);
+            }
             return a.targetName.localeCompare(b.targetName);
           });
         return sendJson(res, 200, { entries });
@@ -251,7 +269,9 @@ export function createApiServer(store: JsonStore, worker: CampaignWorker, option
         const repoUrl = typeof body.repositoryUrl === "string" ? body.repositoryUrl : "";
         const target = store.listTargets().find((t) => t.sourceUrl && repoUrl && t.sourceUrl === repoUrl);
         if (!target) return sendJson(res, 202, { queued: false, reason: "no registered target is linked to that repository" });
-        const run = await store.createRun(target.id, target.kind === "evm" ? "DIANA_TESTNET" : "LOCAL_ANVIL");
+        const pendingRun = createRunIfRoom(target);
+        if (!pendingRun) return sendJson(res, 429, QUEUE_FULL);
+        const run = await pendingRun;
         worker.enqueue(run.id);
         return sendJson(res, 202, { queued: true, run });
       }

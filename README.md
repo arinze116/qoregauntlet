@@ -108,7 +108,7 @@ NOT_APPLICABLE** — neither SDK package exposes a cross-lane
 conversion message; checked, not simulated (see the honesty
 table).
 
-Tests: **forge 33/33 · scanner 19/19 · engine 18/18 · API 8/8**
+Tests: **forge 33/33 · scanner 19/19 · engine 18/18 · API 15/15**
 (re-run 1 December 2026, and again at the correspondence gate —
 see [docs/CLAIM-LEDGER.md](docs/CLAIM-LEDGER.md)).
 
@@ -245,7 +245,7 @@ the chain docs would close the trap. Full evidence:
 | Local reference campaigns (web demo reports) | **Simplified — labelled LOCAL** | Anvil runs (chain 31337, MockPQC): they validate authorisation logic and value flow. Real ML-DSA verification happens only on diana. The label is on every page and report |
 | A12 (cross-lane conversion) | **Not shipped** | Neither `@qorechain/sdk` 0.14.0 nor `@qorechain/evm` 0.14.0 exposes a conversion message (checked against the installed packages' exported type surfaces). 11 of 12 catalogue attacks execute; the 12th is documented, not faked |
 | QCAI two-stage audit | **Not shipped — PENDING** | A requirement for this fest category; it needs the project owner's own QoreChain Dashboard sign-in (dashboard.qorechain.io/audit) — no account-free path exists. Exact steps, source order and finding-response mapping prepared in [docs/AUDIT.md](docs/AUDIT.md). **No audit is claimed** |
-| Hosted API | **Simplified** | The Vercel API serves the seeded/recorded runs (its store is seeded per function instance); executing a *new* campaign requires the local runner (it spawns Anvil) |
+| Hosted platform | **Real** | The live site is backed by a persistent runner (the API + campaign worker on a server with a file-backed store): visitors register targets, run local campaigns, and run full diana campaigns whose verdicts are recorded and attested on-chain (first hosted diana campaign: 2026-12-02, run `a82a653c`, grade F, record tx `0x5c830f…`). An earlier Vercel serverless API deployment was read-only by design (per-instance store); it is retired and no longer serves the site. Diana runs are operator-funded and capped daily (`QG_DIANA_DAILY_CAP`) |
 | v1 deployment | **Failed — kept as labelled history** | Its adapter carried the 4,595-byte bug (see the finding above), so its PQ-gated contracts are unusable and **no v1 run is attested**. v1 addresses appear only in docs/DEPLOYMENT.md's findings, never as the deployment |
 | Key rotation | **Chain property, found during A7** | Rotation is one-way on QoreChain: an account may not return to a key it rotated away from, so a rotated-away key is dead forever. The operator account's resting key is its second rotation |
 
@@ -289,6 +289,26 @@ Run the platform locally: API on port 4020
 (`cd apps/api && npm run seed && npm start`), web on port 3020
 (`cd apps/web && npm start`).
 
+`POST /api/v1/targets/:id/runs` accepts an optional `environment` of
+`LOCAL_ANVIL` or `DIANA_TESTNET`. When omitted, registered EVM targets
+default to Diana and reference/self targets default to Anvil. A Diana run
+executes the full four-target campaign on qorechain-diana through the
+testnet pipeline (`scripts/testnet`, entry `run-one`) and records every
+target's verdict in the Verdict Registry with an ML-DSA-87 attestation;
+the run is stored as `attested` with its on-chain record. Diana runs are
+funded by the operator account configured for the runner
+(`QOREGAUNTLET_OPERATOR_FILE`) and capped per UTC day
+(`QG_DIANA_DAILY_CAP`, default: six) — the hosted runner sets it to
+three. A run against a registered own-contract address fails honestly
+until that contract is deployed through the gauntlet pipeline; nothing
+is ever simulated.
+
+Run creation and the GitHub webhook return `429` with `error: "queue-full"`
+at eight queued or in-progress runs. The daily cap does not apply to
+local runs. For equal grade, value moved and value at risk, the
+leaderboard sorts by oldest finish first, then target name; undated
+runs sort after dated ones.
+
 ## Safety
 
 - **Testnet only**, enforced by chain ID in code. No mainnet
@@ -320,8 +340,11 @@ it):
   moved; HardenedVault **A**, 0 moved) and the live diana
   campaign in the headline table.
 - **API** (SPEC §8, JSON document store, campaign worker):
-  **vitest 8/8**, seeded with the engine's real campaign
-  output, and deployed (see Live demo).
+  **vitest 15/15** — registration, run creation, environment
+  override, diana routing to an injected runner (stored
+  `attested` with its sibling runs), queue cap, daily diana
+  cap, leaderboard tie-breaks, and the read-only capability
+  mode a non-persistent deployment advertises.
 - **Web platform** (SPEC §11, built to [design.md](design.md)):
   Next.js, `next build` clean, all routes serving, report
   pages fed by the real runs. Scaffolded with

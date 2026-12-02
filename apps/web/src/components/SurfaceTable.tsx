@@ -35,6 +35,12 @@ export function SurfaceTable({
           {note}
         </p>
       )}
+      <p className="mb-3 max-w-[72ch] text-sm leading-relaxed text-ink-2">
+        The map lists every entry in the contract&rsquo;s public interface, including its public
+        constants and state getters — those are read-only by construction, are tagged{" "}
+        <span className="font-mono text-[0.83rem]">constant</span> / <span className="font-mono text-[0.83rem]">getter</span>,
+        and are never attack targets.
+      </p>
       <div className="table-scroll" tabIndex={0} role="region" aria-label="Contract surface table">
       <table className="qg-table">
         <thead>
@@ -51,7 +57,15 @@ export function SurfaceTable({
             const executed = executedFor(e);
             return (
               <tr key={e.signature}>
-                <td className="py-2.5 pr-4 font-mono text-[0.83rem]">{e.signature}</td>
+                <td className="py-2.5 pr-4 font-mono text-[0.83rem]">
+                  {e.signature}
+                  {e.stateMutability === "view" && /^[A-Z][A-Z0-9_]*$/.test(e.name) && (
+                    <span className="ml-2 font-sans text-xs text-ink-3">constant</span>
+                  )}
+                  {e.stateMutability === "view" && !/^[A-Z][A-Z0-9_]*$/.test(e.name) && e.plannedAttacks.length === 0 && (
+                    <span className="ml-2 font-sans text-xs text-ink-3">getter</span>
+                  )}
+                </td>
                 <td className="py-2.5 pr-4 text-xs font-medium">{e.classification.replace(/_/g, " ")}</td>
                 <td className="py-2.5 pr-4 font-mono text-[0.83rem] text-ink-2">{e.rulesFired.join(", ") || "—"}</td>
                 <td className="py-2.5 pr-4 font-mono text-[0.83rem] text-ink-2">{e.plannedAttacks.join(", ") || "—"}</td>

@@ -1,16 +1,20 @@
 /** Exact value formatting (design.md §2): never round silently. */
 
 /** QoreChain block explorer (docs.qorechain.io, Networks appendix):
- *  one explorer for both networks — the reader switches it to Testnet.
+ *  one explorer for both networks, defaulting to Mainnet — every hash
+ *  and address this product links lives on diana (testnet), so links
+ *  deep-link the Testnet view with ?network=testnet (verified against
+ *  the explorer's own "Open it on Testnet" button, 2026-12-02);
+ *  without it the explorer reports the hash "not found on Mainnet".
  *  URL shapes follow the SDK's explorerTxUrl / explorerAddressUrl. */
 export const EXPLORER_BASE = "https://explore.qore.network";
-export const explorerTx = (hash: string) => `${EXPLORER_BASE}/tx/${hash}`;
+export const explorerTx = (hash: string) => `${EXPLORER_BASE}/tx/${hash}?network=testnet`;
 /** The explorer's native transaction form: it indexes transactions by
  *  their chain (Cosmos) hash and prints that hash at the top of its
  *  transaction page, so this is the link whose destination shows the
  *  exact string beside it. */
-export const explorerTxNative = (hash: string) => `${EXPLORER_BASE}/tx/${hash}`;
-export const explorerAddress = (address: string) => `${EXPLORER_BASE}/address/${address}`;
+export const explorerTxNative = (hash: string) => `${EXPLORER_BASE}/tx/${hash}?network=testnet`;
+export const explorerAddress = (address: string) => `${EXPLORER_BASE}/address/${address}?network=testnet`;
 
 export function targetDisplayName(name: string): string {
   return name.replace(/ \((?:reference target|QoreGauntlet's own contract)\)$/, "").replace(/ — Fix Kit$/, "");
